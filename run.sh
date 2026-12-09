@@ -37,18 +37,25 @@ clear_backups() {
 
 link() {
   local src="$DOTFILES/$1" dst="$HOME/$2"
+  local backed_up=false
   if [ ! -e "$src" ]; then
     echo "missing source: $src" >&2
     return 1
   fi
   mkdir -p "$(dirname "$dst")"
   [ "$(readlink "$dst" 2>/dev/null)" = "$src" ] && return
-  if [ -e "$dst" ] && [ ! -L "$dst" ]; then
+  if [ -e "$dst" ] || [ -L "$dst" ]; then
     clear_backup "$dst"
     mv "$dst" "$dst.bak"
+    backed_up=true
     echo "backed up $dst -> $dst.bak"
   fi
-  ln -sfn "$src" "$dst"
+  if ! ln -s "$src" "$dst"; then
+    if [ "$backed_up" = true ] && [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
+      mv "$dst.bak" "$dst"
+    fi
+    return 1
+  fi
   echo "linked $2"
 }
 
@@ -65,8 +72,9 @@ has_github_host() {
   grep -Eiq '^[[:space:]]*Host[[:space:]]+([^#]*[[:space:]])?github\.com([[:space:]]|$)' "$1" 2>/dev/null
 }
 
-configure_ssh() {
-  local config="$HOME/.ssh/config"
+configure_ssh() (
+  local config="$HOME/.ssh/config" template="$DOTFILES/ssh/config"
+  local existing="$config" legacy staged
 
   if [ -L "$config" ]; then
     if has_github_host "$config"; then
@@ -76,28 +84,39 @@ configure_ssh() {
     return 1
   fi
 
-  if [ ! -e "$config" ]; then
-    cp "$DOTFILES/ssh/config" "$config"
-    chmod 600 "$config"
-    echo "created .ssh/config"
-    return
-  fi
-
   if has_github_host "$config"; then
-    chmod 600 "$config"
-    return
+    # Repair a generated config only when its contents still match the original output.
+    legacy="$(cat "$template" && printf '    IgnoreUnknown UseKeychain\n    UseKeychain yes\n')"
+    if cmp -s "$config" <(printf '%s\n' "$legacy"); then
+      existing=
+    elif [ -f "$config.bak" ] && cmp -s "$config" <(printf '%s\n\n' "$legacy" && cat "$config.bak"); then
+      existing="$config.bak"
+    else
+      chmod 600 "$config"
+      return
+    fi
   fi
 
-  clear_backup "$config"
-  mv "$config" "$config.bak"
-  {
-    cat "$DOTFILES/ssh/config"
-    printf '\n'
-    cat "$config.bak"
-  } > "$config"
-  chmod 600 "$config"
-  echo "updated .ssh/config"
-}
+  staged=$(mktemp "$config.XXXXXX")
+  trap 'rm -f -- "$staged"' EXIT
+  cat "$template" > "$staged"
+  if [ "$(uname)" = Darwin ] && [ "$(command -v ssh)" = /usr/bin/ssh ]; then
+    printf '    UseKeychain yes\n' >> "$staged"
+  fi
+  if [ -n "$existing" ] && [ -e "$existing" ]; then
+    # Give the user's original global options the same scope after the GitHub block.
+    printf '\nHost *\n' >> "$staged"
+    cat "$existing" >> "$staged"
+  fi
+  chmod 600 "$staged"
+
+  if [ -e "$config" ] && [ "$existing" != "$config.bak" ]; then
+    clear_backup "$config"
+    cp -p "$config" "$config.bak"
+  fi
+  mv -f "$staged" "$config"
+  echo "configured .ssh/config"
+)
 
 setup_macos() {
   [ "$(uname)" = "Darwin" ] || return 0

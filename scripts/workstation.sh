@@ -155,6 +155,7 @@ install_agents() {
   for agent in opencode claude codex; do
     command -v "$agent" >/dev/null || { echo "workstation setup could not find $agent on PATH" >&2; return 1; }
   done
+  opencode --version >/dev/null || { echo "workstation setup found opencode, but it could not run" >&2; return 1; }
 }
 
 case "$(uname)" in

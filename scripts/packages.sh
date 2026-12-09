@@ -129,7 +129,7 @@ case "${ID:-}" in
     fi
     missing=()
     for package in "${packages[@]}"; do
-      rpm -q "$package" >/dev/null 2>&1 || missing+=("$package")
+      rpm -q --whatprovides "$package" >/dev/null 2>&1 || missing+=("$package")
     done
     if [ "${#missing[@]}" -gt 0 ]; then
       sudo dnf install -y "${missing[@]}"

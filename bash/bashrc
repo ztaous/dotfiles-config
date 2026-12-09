@@ -1,4 +1,12 @@
 dotfiles_editor_bin="$HOME/.local/share/dotfiles/editor/bin"
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  ":$dotfiles_editor_bin:"*)
+    export PATH="$dotfiles_editor_bin:$HOME/.local/bin${PATH#"$dotfiles_editor_bin"}"
+    ;;
+  *) export PATH="$HOME/.local/bin:$PATH" ;;
+esac
+
 if [ -d "$dotfiles_editor_bin" ] && [ "${PATH%%:*}" != "$dotfiles_editor_bin" ]; then
   export PATH="$dotfiles_editor_bin:$PATH"
 fi
