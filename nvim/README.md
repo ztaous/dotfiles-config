@@ -75,13 +75,17 @@ The leader key is `Space`.
 - `<leader>gs`: stage a hunk
 - `<leader>gS`: stage the current file
 - `<leader>gr`: reset a hunk
-- `<leader>g.`: open Git status
-- `<leader>gc`: commit
-- `<leader>gd`: diff the current file
-- `<leader>gD`: diff all repository changes
-- `gt` / `gT`: next or previous diff tab
-- `<leader>gm`: open merge conflicts in Fugitive's mergetool
+- `<leader>gd`: diff the current file, with a three-way diff for conflicts
+- `<leader>gD`: review repository changes against `HEAD` in a side-by-side tab
 - `<leader>gB`: show blame
+
+#### Review controls
+
+- `Enter` or a click on a file updates the comparison and keeps focus in the file list.
+- `]f` and `[f` move to the next or previous changed file.
+- `q` or `:q` closes the review tab from any pane.
+- `:close` closes the current pane.
+- `:Gitsigns diff <base>..<commit>` compares two commits.
 
 ### Tools
 
@@ -118,5 +122,5 @@ The built-in colorscheme is used by default. A colorscheme selected with
 | which-key.nvim | Keybinding hints |
 | mason.nvim, mason-lspconfig.nvim, nvim-lspconfig | Language servers and development tools |
 | conform.nvim | Formatting |
-| gitsigns.nvim, vim-fugitive | Git integration |
+| gitsigns.nvim | Git changes, staging, and review |
 | nvim-autopairs, nvim-surround | Pair and surrounding-text editing |
