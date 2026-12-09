@@ -215,14 +215,19 @@ setup_all() {
   setup_agents
 }
 
+setup_workstation() {
+  setup_all
+  bash "$DOTFILES/scripts/workstation.sh"
+}
+
 usage() {
-  echo "usage: ${0##*/} [all|packages|format|git|bash|ssh|tmux|nvim|agents]..."
+  echo "usage: ${0##*/} [all|workstation|packages|format|git|bash|ssh|tmux|nvim|agents]..."
   echo "       ${0##*/} --clear-backups"
 }
 
 validate_target() {
   case "$1" in
-    all|packages|format|git|bash|ssh|tmux|nvim|agents) ;;
+    all|workstation|packages|format|git|bash|ssh|tmux|nvim|agents) ;;
     *)
       echo "unknown target: $1" >&2
       usage >&2
@@ -234,6 +239,7 @@ validate_target() {
 run_target() {
   case "$1" in
     all) setup_all ;;
+    workstation) setup_workstation ;;
     packages) setup_packages ;;
     format) link_format ;;
     git) link_git ;;
@@ -266,8 +272,8 @@ done
 
 if [ "$#" -gt 1 ]; then
   for target in "$@"; do
-    if [ "$target" = "all" ]; then
-      echo "all cannot be combined with other targets" >&2
+    if [ "$target" = "all" ] || [ "$target" = "workstation" ]; then
+      echo "$target cannot be combined with other targets" >&2
       exit 1
     fi
   done

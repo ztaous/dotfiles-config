@@ -34,6 +34,7 @@ Clone the repository, open its directory, and run this as your regular user:
 
 The script installs command-line packages, links the configuration files, and
 creates a GitHub SSH key if one does not already exist.
+The command-line packages include `jq` for working with JSON.
 
 On macOS, the initial Homebrew install and registering Homebrew Bash in
 `/etc/shells` may request administrator approval during setup. Open a new
@@ -44,6 +45,27 @@ terminal after setup if the login shell changed.
 Add the generated public key at <https://github.com/settings/keys> as both an
 authentication key and a signing key. The script copies a newly generated public
 key to the clipboard on macOS and prints it on Linux.
+
+## Workstation setup
+
+On a personal Mac or Linux desktop, use this command in step 2 to install the
+base setup and the workstation tools together:
+
+```sh
+./run.sh workstation
+```
+
+This installs Docker with Compose, Hex, Bruno, DBeaver Community, Syncthing,
+OpenCode, Claude Code, and Codex CLI. macOS uses Docker Desktop and the Syncthing
+menu-bar app. Linux uses Docker Engine and requires a desktop supported by
+[Hex](https://anoma.ly/hex/linux), including glibc 2.36 or newer. Arch installs
+Bruno as an AppImage and adds it to the application launcher.
+
+Open Docker Desktop on Mac, or start the Docker service on Linux when needed.
+Launch Hex for microphone permissions and its speech model, and sign in to the
+coding agents you use. Syncthing is installed for you to pair and configure
+when you want to sync files. Projects that use PostgreSQL can start it through
+their own Compose file and connect to it from DBeaver.
 
 ## Selective setup
 

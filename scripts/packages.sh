@@ -34,6 +34,7 @@ if [ "$(uname)" = "Darwin" ]; then
   eval "$(/opt/homebrew/bin/brew shellenv)"
 
   packages=(bash git tmux fzf ripgrep fd neovim tree-sitter-cli go node openjdk@21 python rust sqlite)
+  jq --version >/dev/null 2>&1 || packages+=(jq)
   missing=()
   for package in "${packages[@]}"; do
     brew list --versions "$package" >/dev/null 2>&1 || missing+=("$package")
@@ -50,7 +51,7 @@ fi
 
 case "${ID:-}" in
   debian|ubuntu)
-    packages=(git tmux fzf ripgrep fd-find neovim tree-sitter-cli build-essential golang-go nodejs npm openjdk-21-jdk python3 python3-pip python3-venv rustc cargo rustfmt sqlite3 wl-clipboard xclip)
+    packages=(git tmux fzf ripgrep fd-find jq neovim tree-sitter-cli build-essential golang-go nodejs npm openjdk-21-jdk python3 python3-pip python3-venv rustc cargo rustfmt sqlite3 wl-clipboard xclip)
     clangd --version >/dev/null 2>&1 || packages+=(clangd)
     missing=()
     for package in "${packages[@]}"; do
@@ -63,7 +64,7 @@ case "${ID:-}" in
     fi
     ;;
   fedora|rhel|centos)
-    packages=(git tmux fzf ripgrep fd-find neovim tree-sitter-cli gcc golang nodejs npm java-21-openjdk-devel python3 python3-pip rust cargo rustfmt sqlite)
+    packages=(git tmux fzf ripgrep fd-find jq neovim tree-sitter-cli gcc golang nodejs npm java-21-openjdk-devel python3 python3-pip rust cargo rustfmt sqlite)
     clangd --version >/dev/null 2>&1 || packages+=(clang-tools-extra)
     if [ "$ID" = "fedora" ]; then
       packages+=(wl-clipboard xclip)
@@ -77,7 +78,7 @@ case "${ID:-}" in
     fi
     ;;
   arch)
-    packages=(git tmux fzf ripgrep fd neovim tree-sitter-cli gcc go nodejs npm jdk21-openjdk python python-pip rust sqlite wl-clipboard xclip)
+    packages=(git tmux fzf ripgrep fd jq neovim tree-sitter-cli gcc go nodejs npm jdk21-openjdk python python-pip rust sqlite wl-clipboard xclip)
     clangd --version >/dev/null 2>&1 || packages+=(clang)
     missing=()
     for package in "${packages[@]}"; do
