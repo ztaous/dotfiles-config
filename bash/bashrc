@@ -1,3 +1,9 @@
+dotfiles_editor_bin="$HOME/.local/share/dotfiles/editor/bin"
+if [ -d "$dotfiles_editor_bin" ] && [ "${PATH%%:*}" != "$dotfiles_editor_bin" ]; then
+  export PATH="$dotfiles_editor_bin:$PATH"
+fi
+unset dotfiles_editor_bin
+
 case $- in
   *i*) ;;
   *) return ;;

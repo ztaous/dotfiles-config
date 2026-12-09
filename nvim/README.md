@@ -7,14 +7,18 @@ Neovim configuration used by this dotfiles repository.
 The full setup installs the required command-line tools. When running
 `./run.sh nvim` by itself, ensure these are available:
 
-- Neovim 0.11 or newer
+- Neovim 0.12 or newer
 - Git
 - ripgrep and fd
 - A C compiler
-- tree-sitter CLI
+- Tree-sitter CLI 0.26.1 or newer
 
 `clangd` is required for C and C++ language support. A Nerd Font is optional
 for file icons.
+
+On Linux, package setup uses upstream editor releases when the available
+versions fall below these requirements. The repo's Bash config exposes the
+fallback binaries from `~/.local/share/dotfiles/editor`.
 
 ## Setup
 

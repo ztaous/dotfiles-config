@@ -1,19 +1,75 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-warn_neovim_version() {
-  local line version major minor
-  line="$(nvim --version 2>/dev/null | sed -n '1p')" || true
-  version="$(printf '%s\n' "$line" | sed -n 's/^NVIM v\([0-9][0-9]*\)\.\([0-9][0-9]*\).*/\1 \2/p')"
-  if [ -z "$version" ]; then
-    echo "warning: unable to determine Neovim version; 0.11+ is required" >&2
+editor_version_at_least() {
+  local output minimum_minor="$2" minimum_patch="$3"
+  output=$("$1" --version 2>/dev/null) || return 1
+  [[ $output =~ ^[^[:space:]]+[[:space:]]+v?([0-9]+)\.([0-9]+)\.([0-9]+) ]] || return 1
+  local major="${BASH_REMATCH[1]}" minor="${BASH_REMATCH[2]}" patch="${BASH_REMATCH[3]}"
+  (( major > 0 || minor > minimum_minor || (minor == minimum_minor && patch >= minimum_patch) ))
+}
+
+require_editor_versions() {
+  editor_version_at_least nvim 12 0 || { echo "setup requires Neovim 0.12 or newer on PATH" >&2; return 1; }
+  editor_version_at_least tree-sitter 26 1 || { echo "setup requires Tree-sitter CLI 0.26.1 or newer on PATH" >&2; return 1; }
+}
+
+download_editor_release() {
+  local url="$1" checksum="$2" destination="$3"
+  curl -fsSL "$url" -o "$destination"
+  printf '%s  %s\n' "$checksum" "$destination" | sha256sum --check --status || {
+    echo "checksum verification failed for ${url##*/}" >&2
+    return 1
+  }
+}
+
+install_linux_editor_tools() (
+  local editor_dir="$1" neovim_version=0.12.7 tree_sitter_version=0.26.11
+  local neovim_arch tree_sitter_arch neovim_checksum tree_sitter_checksum stage release
+
+  if editor_version_at_least nvim 12 0 && editor_version_at_least tree-sitter 26 1; then
     return
   fi
-  read -r major minor <<< "$version"
-  if [ "$major" -eq 0 ] && [ "$minor" -lt 11 ]; then
-    echo "warning: Neovim 0.11+ is required; installed version is ${line#NVIM }" >&2
+
+  case "$(uname -m)" in
+    x86_64)
+      neovim_arch=x86_64; tree_sitter_arch=x64
+      neovim_checksum=bb488a65a18b75c4bf35f128ac91b962eab845ba0e89685f33609b70f6090a12
+      tree_sitter_checksum=8dac3c89bb632eece700ea7a261ad963b251f2228c4aef3b58458ebea8dbe4eb
+      ;;
+    aarch64)
+      neovim_arch=arm64; tree_sitter_arch=arm64
+      neovim_checksum=30a7b798b35426f6d3197c6b780f6f3860125c14f8cc12d10df1d43e60aee4eb
+      tree_sitter_checksum=e47dd59bf2f21ad7c15771546a724464ee3c008a60fbb61c6860bd19a44b3060
+      ;;
+    *) echo "install compatible Neovim and Tree-sitter CLI packages for $(uname -m)" >&2; return 1 ;;
+  esac
+
+  mkdir -p "$editor_dir/bin"
+  stage=$(mktemp -d "$editor_dir/.install.XXXXXX")
+  trap 'rm -rf -- "$stage"' EXIT
+
+  if ! editor_version_at_least nvim 12 0; then
+    release="$editor_dir/neovim-$neovim_version"
+    if [ ! -x "$release/bin/nvim" ]; then
+      download_editor_release "https://github.com/neovim/neovim/releases/download/v$neovim_version/nvim-linux-$neovim_arch.tar.gz" \
+        "$neovim_checksum" "$stage/neovim.tar.gz"
+      tar -xzf "$stage/neovim.tar.gz" -C "$stage"
+      mv -Tn "$stage/nvim-linux-$neovim_arch" "$release"
+    fi
+    # Keep the executable with its bundled runtime.
+    ln -s "$release/bin/nvim" "$stage/nvim"
+    mv -Tf "$stage/nvim" "$editor_dir/bin/nvim"
   fi
-}
+
+  if ! editor_version_at_least tree-sitter 26 1; then
+    download_editor_release "https://github.com/tree-sitter/tree-sitter/releases/download/v$tree_sitter_version/tree-sitter-linux-$tree_sitter_arch.gz" \
+      "$tree_sitter_checksum" "$stage/tree-sitter.gz"
+    gzip -dc "$stage/tree-sitter.gz" > "$stage/tree-sitter"
+    chmod 755 "$stage/tree-sitter"
+    mv -Tf "$stage/tree-sitter" "$editor_dir/bin/tree-sitter"
+  fi
+)
 
 if [ "$(uname)" = "Darwin" ]; then
   if [ "$(uname -m)" != "arm64" ]; then
@@ -43,7 +99,7 @@ if [ "$(uname)" = "Darwin" ]; then
     brew install "${missing[@]}"
   fi
 
-  warn_neovim_version
+  require_editor_versions
   exit 0
 fi
 
@@ -51,7 +107,8 @@ fi
 
 case "${ID:-}" in
   debian|ubuntu)
-    packages=(git tmux fzf ripgrep fd-find jq neovim tree-sitter-cli build-essential golang-go nodejs npm openjdk-21-jdk python3 python3-pip python3-venv rustc cargo rustfmt sqlite3 wl-clipboard xclip)
+    packages=(git tmux fzf ripgrep fd-find jq build-essential golang-go nodejs npm openjdk-21-jdk python3 python3-pip python3-venv rustc cargo rustfmt sqlite3 wl-clipboard xclip)
+    command -v curl >/dev/null 2>&1 || packages+=(curl)
     clangd --version >/dev/null 2>&1 || packages+=(clangd)
     missing=()
     for package in "${packages[@]}"; do
@@ -65,6 +122,7 @@ case "${ID:-}" in
     ;;
   fedora|rhel|centos)
     packages=(git tmux fzf ripgrep fd-find jq neovim tree-sitter-cli gcc golang nodejs npm java-21-openjdk-devel python3 python3-pip rust cargo rustfmt sqlite)
+    command -v curl >/dev/null 2>&1 || packages+=(curl)
     clangd --version >/dev/null 2>&1 || packages+=(clang-tools-extra)
     if [ "$ID" = "fedora" ]; then
       packages+=(wl-clipboard xclip)
@@ -95,4 +153,7 @@ case "${ID:-}" in
 esac
 
 clangd --version >/dev/null
-warn_neovim_version
+editor_dir="$HOME/.local/share/dotfiles/editor"
+export PATH="$editor_dir/bin:$PATH"
+install_linux_editor_tools "$editor_dir"
+require_editor_versions
