@@ -21,6 +21,12 @@ if [ "$(uname)" = "Darwin" ]; then
     exit 1
   fi
 
+  if ! xcode-select --print-path >/dev/null 2>&1 || ! clangd --version >/dev/null 2>&1; then
+    echo "macOS setup requires Apple's developer tools with clangd." >&2
+    echo "Run xcode-select --install, or select an existing Xcode installation." >&2
+    exit 1
+  fi
+
   if ! command -v brew >/dev/null 2>&1; then
     echo "installing Homebrew"
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -35,6 +41,7 @@ if [ "$(uname)" = "Darwin" ]; then
   if [ "${#missing[@]}" -gt 0 ]; then
     brew install "${missing[@]}"
   fi
+
   warn_neovim_version
   exit 0
 fi
@@ -44,6 +51,7 @@ fi
 case "${ID:-}" in
   debian|ubuntu)
     packages=(git tmux fzf ripgrep fd-find neovim tree-sitter-cli build-essential golang-go nodejs npm openjdk-21-jdk python3 python3-pip python3-venv rustc cargo rustfmt sqlite3 wl-clipboard xclip)
+    clangd --version >/dev/null 2>&1 || packages+=(clangd)
     missing=()
     for package in "${packages[@]}"; do
       dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -qx "install ok installed" ||
@@ -56,6 +64,7 @@ case "${ID:-}" in
     ;;
   fedora|rhel|centos)
     packages=(git tmux fzf ripgrep fd-find neovim tree-sitter-cli gcc golang nodejs npm java-21-openjdk-devel python3 python3-pip rust cargo rustfmt sqlite)
+    clangd --version >/dev/null 2>&1 || packages+=(clang-tools-extra)
     if [ "$ID" = "fedora" ]; then
       packages+=(wl-clipboard xclip)
     fi
@@ -69,6 +78,7 @@ case "${ID:-}" in
     ;;
   arch)
     packages=(git tmux fzf ripgrep fd neovim tree-sitter-cli gcc go nodejs npm jdk21-openjdk python python-pip rust sqlite wl-clipboard xclip)
+    clangd --version >/dev/null 2>&1 || packages+=(clang)
     missing=()
     for package in "${packages[@]}"; do
       pacman -Q "$package" >/dev/null 2>&1 || missing+=("$package")
@@ -83,4 +93,5 @@ case "${ID:-}" in
     ;;
 esac
 
+clangd --version >/dev/null
 warn_neovim_version

@@ -1,6 +1,6 @@
 # dotfiles
 
-Personal configuration for Bash, Git, SSH, tmux, Neovim, and coding agents.
+Configuration for Bash, Git, SSH, tmux, and Neovim.
 
 ## Supported systems
 
@@ -11,7 +11,22 @@ Personal configuration for Bash, Git, SSH, tmux, Neovim, and coding agents.
 
 ## Setup
 
-Clone the repository and run:
+### 1. Check the developer tools on macOS
+
+On an Apple Silicon Mac, open Terminal and run:
+
+```sh
+xcode-select --print-path && clangd --version
+```
+
+If both commands succeed, continue to step 2. On a fresh Mac that needs the
+tools, run `xcode-select --install` and wait for the macOS installation dialog
+to finish. Then repeat the check. A working Xcode installation also satisfies
+this step. Linux users can start at step 2.
+
+### 2. Run the setup
+
+Clone the repository, open its directory, and run this as your regular user:
 
 ```sh
 ./run.sh
@@ -20,16 +35,15 @@ Clone the repository and run:
 The script installs command-line packages, links the configuration files, and
 creates a GitHub SSH key if one does not already exist.
 
-### After setup
+On macOS, the initial Homebrew install and registering Homebrew Bash in
+`/etc/shells` may request administrator approval during setup. Open a new
+terminal after setup if the login shell changed.
+
+### 3. Register your GitHub key
 
 Add the generated public key at <https://github.com/settings/keys> as both an
-authentication key and a signing key. The script copies the key to the clipboard
-on macOS and prints it on Linux.
-
-On Apple Silicon macOS, the setup installs Homebrew when needed and changes the
-login shell to Homebrew Bash. The Homebrew installer may request your password
-and install Apple's Command Line Tools. Open a new terminal after the shell
-changes.
+authentication key and a signing key. The script copies a newly generated public
+key to the clipboard on macOS and prints it on Linux.
 
 ## Selective setup
 
