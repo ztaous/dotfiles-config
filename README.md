@@ -4,7 +4,7 @@ Configuration for Bash, Git, SSH, tmux, and Neovim.
 
 ## Supported systems
 
-- Debian and Ubuntu
+- Debian 12 or newer and Ubuntu
 - Fedora, RHEL, and CentOS
 - Arch Linux
 - Apple Silicon macOS
@@ -20,11 +20,11 @@ From the cloned repository, run one command as a regular user.
 | Command | Installs |
 |---|---|
 | `./run.sh` | Command-line packages and dotfiles |
-| `./run.sh workstation` | Base setup plus Docker with Compose, Hex, Bruno, DBeaver Community, Syncthing, OpenCode, Claude Code, and Codex CLI |
+| `./run.sh workstation` | Base setup plus Docker with Compose, Hex, Bruno, DBeaver Community, OpenCode, Claude Code, and Codex CLI |
 
-After workstation setup, open Docker Desktop on macOS to finish its first-run
-setup. On Linux, Hex requires [a supported desktop](https://anoma.ly/hex/linux)
-and glibc 2.36 or later.
+On Debian and Ubuntu, setup installs Java 21 when the configured APT repositories offer it. On stock Debian 12, JDK 21 needs a separate installation.
+
+After workstation setup, open Docker Desktop on macOS to finish its first-run setup. On Linux, check daemon access with `docker info` and follow the [Docker post-installation steps](https://docs.docker.com/engine/install/linux-postinstall/) if needed. Hex on Linux requires [a supported desktop](https://anoma.ly/hex/linux) and glibc 2.36 or later.
 
 On macOS, a login shell change takes effect in a new terminal.
 
@@ -48,17 +48,15 @@ and `agents`. Include `packages` explicitly when package installation is needed.
 
 ## Backups
 
-Before replacing an existing configuration, the setup moves it to the same path
-with a `.bak` suffix. A later replacement overwrites the previous backup.
-Correct links remain unchanged when the setup runs again.
+Setup saves replaced configurations under `$XDG_STATE_HOME/dotfiles/backups` (`~/.local/state/dotfiles/backups` by default). Each replacement has its own backup. The installer prints the path.
 
-Remove backups created for managed configuration paths with:
+Remove completed backups created by setup with:
 
 ```sh
 ./run.sh --clear-backups
 ```
 
-This command does not change the active configuration.
+Older `.bak` files remain beside their original paths and can be removed manually after inspection.
 
 ## Components
 

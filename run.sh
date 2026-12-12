@@ -3,41 +3,32 @@ set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SSH_KEY="$HOME/.ssh/id_ed25519_github"
+BACKUPS="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/backups"
 
-clear_backup() {
-  local backup="$1.bak"
-  if [ -e "$backup" ] || [ -L "$backup" ]; then
-    rm -rf "$backup"
-  fi
+backup_path() {
+  local dir="$BACKUPS/$1" snapshot
+  mkdir -p "$dir" && snapshot=$(mktemp -d "$dir/backup.XXXXXX") || return 1
+  printf '%s/pending\n' "$snapshot"
+}
+
+complete_backup() {
+  local saved="${1%/*}/config"
+  mv "$1" "$saved"
+  echo "backed up $2 -> $saved"
 }
 
 clear_backups() {
-  local path
-  local paths=(
-    "$HOME/.editorconfig"
-    "$HOME/.clang-format"
-    "$HOME/.bash_profile"
-    "$HOME/.bashrc"
-    "$HOME/.config/git/config"
-    "$HOME/.ssh/config"
-    "$HOME/.config/tmux/tmux.conf"
-    "$HOME/.config/nvim"
-    "$HOME/.codex/AGENTS.md"
-    "$HOME/.claude/CLAUDE.md"
-    "$HOME/.config/opencode/AGENTS.md"
-  )
-
-  for path in "${paths[@]}"; do
-    if [ -e "$path.bak" ] || [ -L "$path.bak" ]; then
-      clear_backup "$path"
-      echo "removed $path.bak"
-    fi
-  done
+  if [ -d "$BACKUPS" ]; then
+    # A replacement in progress still needs its pending backup for rollback.
+    find "$BACKUPS" -type d -name 'backup.??????' -prune \
+      \( -exec test -e '{}/config' \; -o -exec test -L '{}/config' \; \) \
+      -exec rm -rf -- {} +
+  fi
 }
 
 link() {
   local src="$DOTFILES/$1" dst="$HOME/$2"
-  local backed_up=false
+  local backup=
   if [ ! -e "$src" ]; then
     echo "missing source: $src" >&2
     return 1
@@ -45,16 +36,20 @@ link() {
   mkdir -p "$(dirname "$dst")"
   [ "$(readlink "$dst" 2>/dev/null)" = "$src" ] && return
   if [ -e "$dst" ] || [ -L "$dst" ]; then
-    clear_backup "$dst"
-    mv "$dst" "$dst.bak"
-    backed_up=true
-    echo "backed up $dst -> $dst.bak"
+    backup=$(backup_path "$2")
+    mv "$dst" "$backup"
   fi
-  if ! ln -s "$src" "$dst"; then
-    if [ "$backed_up" = true ] && [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
-      mv "$dst.bak" "$dst"
+  if ! ln -sn "$src" "$dst"; then
+    if [ -n "$backup" ] && [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
+      mv "$backup" "$dst"
+      rmdir "${backup%/*}"
+    elif [ -n "$backup" ]; then
+      echo "original configuration is at $backup" >&2
     fi
     return 1
+  fi
+  if [ -n "$backup" ]; then
+    complete_backup "$backup" "$dst"
   fi
   echo "linked $2"
 }
@@ -74,7 +69,7 @@ has_github_host() {
 
 configure_ssh() (
   local config="$HOME/.ssh/config" template="$DOTFILES/ssh/config"
-  local existing="$config" legacy staged
+  local existing="$config" legacy staged backup=
 
   if [ -L "$config" ]; then
     if has_github_host "$config"; then
@@ -111,10 +106,13 @@ configure_ssh() (
   chmod 600 "$staged"
 
   if [ -e "$config" ] && [ "$existing" != "$config.bak" ]; then
-    clear_backup "$config"
-    cp -p "$config" "$config.bak"
+    backup=$(backup_path .ssh/config)
+    cp -p "$config" "$backup"
   fi
   mv -f "$staged" "$config"
+  if [ -n "$backup" ]; then
+    complete_backup "$backup" "$config"
+  fi
   echo "configured .ssh/config"
 )
 
@@ -151,10 +149,10 @@ link_nvim() {
 
 sync_skills() {
   local dst skill src target
+  local legacy="$HOME/.config/opencode/skills"
   local destinations=(
     "$HOME/.agents/skills"
     "$HOME/.claude/skills"
-    "$HOME/.config/opencode/skills"
   )
 
   for dst in "${destinations[@]}"; do
@@ -178,17 +176,29 @@ sync_skills() {
       link "agents/skills/$skill" "${dst#$HOME/}/$skill"
     done
   done
+
+  for dst in "${destinations[@]}"; do
+    [ "$legacy" -ef "$dst" ] && return 0
+  done
+
+  for target in "$legacy"/*; do
+    if [ -L "$target" ] && [ "$(readlink "$target")" = "$DOTFILES/agents/skills/${target##*/}" ]; then
+      rm -- "$target"
+      echo "removed redundant skill link ${target#$HOME/}"
+    fi
+  done
 }
 
 link_agents() {
   link agents/AGENTS.md .codex/AGENTS.md
   link agents/AGENTS.md .claude/CLAUDE.md
   link agents/AGENTS.md .config/opencode/AGENTS.md
+  link agents/opencode/commands/design.md .config/opencode/commands/design.md
+  link agents/opencode/commands/save-plan.md .config/opencode/commands/save-plan.md
+  link agents/opencode/commands/implement.md .config/opencode/commands/implement.md
+  link agents/opencode/commands/review-change.md .config/opencode/commands/review-change.md
+  link agents/opencode/agents/reviewer.md .config/opencode/agents/reviewer.md
   sync_skills
-}
-
-setup_agents() {
-  link_agents
 }
 
 gen_ssh_key() {
@@ -231,7 +241,7 @@ setup_all() {
   setup_ssh
   link_tmux
   link_nvim
-  setup_agents
+  link_agents
 }
 
 setup_workstation() {
@@ -266,7 +276,7 @@ run_target() {
     ssh) setup_ssh ;;
     tmux) link_tmux ;;
     nvim) link_nvim ;;
-    agents) setup_agents ;;
+    agents) link_agents ;;
   esac
 }
 

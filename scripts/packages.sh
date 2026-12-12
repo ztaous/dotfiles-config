@@ -107,7 +107,7 @@ fi
 
 case "${ID:-}" in
   debian|ubuntu)
-    packages=(git tmux fzf ripgrep fd-find jq build-essential golang-go nodejs npm openjdk-21-jdk python3 python3-pip python3-venv rustc cargo rustfmt sqlite3 wl-clipboard xclip)
+    packages=(git tmux fzf ripgrep fd-find jq build-essential golang-go nodejs npm python3 python3-pip python3-venv rustc cargo rustfmt sqlite3 wl-clipboard xclip openjdk-21-jdk)
     command -v curl >/dev/null 2>&1 || packages+=(curl)
     clangd --version >/dev/null 2>&1 || packages+=(clangd)
     missing=()
@@ -117,7 +117,18 @@ case "${ID:-}" in
     done
     if [ "${#missing[@]}" -gt 0 ]; then
       sudo apt update
-      sudo apt install -y "${missing[@]}"
+      packages=()
+      for package in "${missing[@]}"; do
+        if [ "$package" = openjdk-21-jdk ] &&
+          ! LC_ALL=C apt-cache policy "$package" | grep -Eq '^[[:space:]]*Candidate: [^ (]'; then
+          echo "APT setup skipped Java 21 because the configured repositories do not offer it." >&2
+        else
+          packages+=("$package")
+        fi
+      done
+      if [ "${#packages[@]}" -gt 0 ]; then
+        sudo apt install -y "${packages[@]}"
+      fi
     fi
     ;;
   fedora|rhel|centos)

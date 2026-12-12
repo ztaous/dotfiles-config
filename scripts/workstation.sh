@@ -20,7 +20,6 @@ install_macos() {
   install_mac_app anomalyco/tap/hex Hex
   install_mac_app bruno Bruno
   install_mac_app dbeaver-community DBeaver
-  command -v syncthing >/dev/null 2>&1 || install_mac_app syncthing-app Syncthing
 }
 
 download_release_asset() {
@@ -91,7 +90,7 @@ install_linux_apps() {
 
 install_arch() {
   local bruno_arch="$1" applications="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-  local packages=(curl docker docker-compose dbeaver syncthing)
+  local packages=(curl docker docker-compose dbeaver)
   command -v bruno >/dev/null 2>&1 || packages+=(fuse2)
   if ! pacman -Q "${packages[@]}" >/dev/null 2>&1; then
     sudo pacman -Syu --needed --noconfirm "${packages[@]}"
@@ -132,7 +131,6 @@ install_linux() {
   fi
 
   command -v curl >/dev/null 2>&1 || install_linux_packages curl
-  command -v syncthing >/dev/null 2>&1 || install_linux_packages syncthing
   install_linux_docker
   case "$ID" in
     debian|ubuntu) install_linux_apps deb "$disk_arch" "$deb_arch" "$hex_arch" ;;
@@ -164,3 +162,8 @@ case "$(uname)" in
   *) echo "unsupported workstation OS: $(uname)" >&2; exit 1 ;;
 esac
 install_agents
+
+if [ "$(uname)" = Linux ] && ! docker info >/dev/null 2>&1; then
+  echo "Docker is installed but this session cannot reach the daemon." >&2
+  echo "Check that Docker is running and accessible, then run docker info." >&2
+fi
