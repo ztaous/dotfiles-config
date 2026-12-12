@@ -9,24 +9,16 @@ local markers = {
   "CMakeLists.txt",
 }
 
-local function nvim_tree_root()
-  local ok, core = pcall(require, "nvim-tree.core")
-  if not ok then
-    return nil
-  end
-
-  return core.get_cwd()
-end
-
 function M.get(bufnr)
-  local tree_root = nvim_tree_root()
-  if tree_root then
-    return tree_root
-  end
-
   bufnr = bufnr or 0
+  if vim.bo[bufnr].filetype == "NvimTree" then
+    local ok, tree = pcall(require, "nvim-tree.core")
+    if ok then
+      return tree.get_cwd() or vim.fn.getcwd()
+    end
+  end
   local name = vim.api.nvim_buf_get_name(bufnr)
-  if name == "" then
+  if name == "" or vim.bo[bufnr].buftype ~= "" then
     return vim.fn.getcwd(0, 0)
   end
   local dir = vim.fs.dirname(name)

@@ -1,4 +1,3 @@
--- Essential options
 vim.opt.number = true
 vim.opt.relativenumber = true
 
@@ -25,7 +24,6 @@ vim.opt.statusline = " %f %m%r %= %y  %l:%c "
 
 vim.opt.completeopt = { "menu", "menuone", "noselect" }
 
--- Cursor Tracking
 vim.opt.cursorline = true
 vim.opt.cursorlineopt = "number,line"
 
@@ -33,7 +31,6 @@ vim.opt.cursorlineopt = "number,line"
 vim.opt.scrolloff = 8
 vim.opt.sidescrolloff = 8
 
---Split stability
 vim.opt.splitkeep = "screen"
 
 -- Cursor shapes by mode

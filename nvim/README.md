@@ -32,6 +32,8 @@ JavaScript, TypeScript, and Lua. Mason automatically installs `jdtls`,
 `pyright`, `rust-analyzer`, `sqls`, `vtsls`, and `lua-language-server`;
 `clangd` must be available on `PATH`.
 
+For Java language support, make a JDK compatible with the installed `jdtls` version available through `JAVA_HOME` or on `PATH`.
+
 ## Keybindings
 
 The leader key is `Space`.
@@ -81,7 +83,7 @@ The leader key is `Space`.
 
 #### Review controls
 
-- `Enter` or a click on a file updates the comparison and keeps focus in the file list.
+- `Enter` or a click on a file previews its diff and keeps focus in the file list.
 - `]f` and `[f` move to the next or previous changed file.
 - `q` or `:q` closes the review tab from any pane.
 - `:close` closes the current pane.
