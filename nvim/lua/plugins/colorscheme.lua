@@ -1,32 +1,7 @@
 return {
-  {
-    "EdenEast/nightfox.nvim",
-    dependencies = {
-      { "rose-pine/neovim", name = "rose-pine" },
-      "ellisonleao/gruvbox.nvim",
-      "savq/melange-nvim",
-      "rebelot/kanagawa.nvim",
-    },
-    priority = 1000,
-    lazy = false,
-    config = function()
-      local path = vim.fn.stdpath("state") .. "/colorscheme"
-      local colorscheme = "default"
-
-      if vim.fn.filereadable(path) == 1 then
-        colorscheme = vim.fn.readfile(path)[1]
-      end
-
-      vim.api.nvim_create_autocmd("ColorScheme", {
-        group = vim.api.nvim_create_augroup("colorscheme_persistence", { clear = true }),
-        callback = function(args)
-          vim.fn.writefile({ args.match }, path)
-        end,
-      })
-
-      if not pcall(vim.cmd.colorscheme, colorscheme) then
-        vim.cmd.colorscheme("default")
-      end
-    end,
-  },
+  { "EdenEast/nightfox.nvim", lazy = true },
+  { "rose-pine/neovim", name = "rose-pine", lazy = true },
+  { "ellisonleao/gruvbox.nvim", lazy = true },
+  { "savq/melange-nvim", lazy = true },
+  { "rebelot/kanagawa.nvim", lazy = true },
 }
