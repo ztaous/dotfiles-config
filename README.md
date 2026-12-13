@@ -15,12 +15,14 @@ On macOS, check Apple's developer tools with `xcode-select --print-path && clang
 If the tools are missing, run `xcode-select --install` and repeat the check when
 installation finishes. An existing Xcode installation also works if the check passes.
 
-From the cloned repository, run one command as a regular user.
+From the cloned repository, run one command in a terminal as a regular user.
 
 | Command | Installs |
 |---|---|
 | `./run.sh` | Command-line packages and dotfiles |
-| `./run.sh workstation` | Base setup plus Docker with Compose, Hex, Bruno, DBeaver Community, OpenCode, Claude Code, and Codex CLI |
+| `./run.sh workstation` | Core setup plus Docker with Compose, Hex, Bruno, DBeaver Community, and [additional tools](agents/README.md) |
+
+Run `./run.sh workstation` to add workstation tools to an existing core setup. Setup lists any remaining steps at the end.
 
 On Debian and Ubuntu, setup installs Java 21 when the configured APT repositories offer it. On stock Debian 12, JDK 21 needs a separate installation.
 
@@ -34,7 +36,7 @@ key to the clipboard on macOS and prints it on Linux.
 
 ## Selective setup
 
-Run individual parts without installing packages:
+Run individual setup targets:
 
 ```sh
 ./run.sh tmux
@@ -43,8 +45,7 @@ Run individual parts without installing packages:
 ./run.sh bash git ssh
 ```
 
-Available targets are `packages`, `format`, `git`, `bash`, `ssh`, `tmux`, `nvim`,
-and `agents`. Include `packages` explicitly when package installation is needed.
+Run `./run.sh packages` to install core packages only. See `./run.sh --help` for all targets.
 
 ## Backups
 
@@ -70,6 +71,5 @@ Older `.bak` files remain beside their original paths and can be removed manuall
 | `ssh/config` | GitHub entry in `~/.ssh/config` |
 | `tmux/tmux.conf` | `~/.config/tmux/tmux.conf` |
 | `nvim/` | `~/.config/nvim` |
-| `agents/AGENTS.md` | Codex, Claude Code, and OpenCode user instructions |
 
 See [Neovim](nvim/README.md) and [tmux](tmux/README.md) for component usage.

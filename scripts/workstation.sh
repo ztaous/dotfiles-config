@@ -3,8 +3,9 @@ set -euo pipefail
 
 export PATH="$HOME/.local/bin:$PATH"
 
-download_dir=$(mktemp -d)
-trap 'rm -rf -- "$download_dir"' EXIT
+next_steps=${1:-}
+skipped_clis=()
+download_dir=
 
 install_mac_app() {
   local cask="$1" app="$2"
@@ -20,6 +21,7 @@ install_macos() {
   install_mac_app anomalyco/tap/hex Hex
   install_mac_app bruno Bruno
   install_mac_app dbeaver-community DBeaver
+  install_host_clis macos
 }
 
 download_release_asset() {
@@ -31,17 +33,106 @@ download_release_asset() {
   curl -fsSL "$url" -o "$destination"
 }
 
+refresh_apt() {
+  if [ "$apt_updated" = false ]; then
+    sudo apt-get update
+    apt_updated=true
+  fi
+}
+
 install_linux_packages() {
   case "$ID" in
     debian|ubuntu)
-      if [ "$apt_updated" = false ]; then
-        sudo apt-get update
-        apt_updated=true
-      fi
+      refresh_apt
       sudo apt-get install -y "$@"
       ;;
     fedora|rhel|centos) sudo dnf install -y "$@" ;;
+    arch) sudo pacman -Syu --needed --noconfirm "$@" ;;
   esac
+}
+
+verify_host_cli() {
+  "$1" --version >/dev/null || { echo "workstation setup could not run $1" >&2; return 1; }
+}
+
+report_unavailable_host_cli() {
+  local url
+  case "$1" in
+    gh) url=https://cli.github.com/ ;;
+    glab) url=https://gitlab.com/gitlab-org/cli/-/releases ;;
+  esac
+  printf '  - %s is unavailable in the configured package sources. See %s\n' "$1" "$url"
+}
+
+finish_workstation() {
+  local cli
+  if [ -n "$download_dir" ]; then
+    rm -rf -- "$download_dir"
+  fi
+  if [ "${#skipped_clis[@]}" -gt 0 ]; then
+    echo "Skipped"
+    for cli in "${skipped_clis[@]}"; do
+      report_unavailable_host_cli "$cli"
+    done
+  fi
+  if [ -n "$next_steps" ]; then
+    printf 'Next steps%s\n' "$next_steps"
+  fi
+}
+
+install_host_clis() {
+  local platform="$1" cli package query available packages=() clis=()
+
+  for cli in gh glab; do
+    if command -v "$cli" >/dev/null 2>&1; then
+      verify_host_cli "$cli"
+      continue
+    fi
+    package="$cli"
+    available=true
+    case "$platform" in
+      macos)
+        brew info --formula "$package" >/dev/null || available=false
+        ;;
+      arch)
+        if [ "$cli" = gh ]; then package=github-cli; fi
+        pacman -Si "$package" >/dev/null || available=false
+        ;;
+      debian|ubuntu)
+        refresh_apt
+        query=$(LC_ALL=C apt-cache policy "$cli")
+        grep -Eq '^[[:space:]]*Candidate: [^ (]' <<<"$query" || available=false
+        ;;
+      fedora|rhel|centos)
+        query=$(sudo dnf -q repoquery --available --queryformat '%{name}\n' "$cli")
+        grep -Fxq "$cli" <<<"$query" || available=false
+        ;;
+    esac
+    if [ "$available" = true ]; then
+      packages+=("$package")
+      clis+=("$cli")
+    else
+      skipped_clis+=("$cli")
+    fi
+  done
+  if [ "${#packages[@]}" -gt 0 ]; then
+    if [ "$platform" = macos ]; then
+      brew install "${packages[@]}"
+    else
+      install_linux_packages "${packages[@]}"
+    fi
+    for cli in "${clis[@]}"; do
+      verify_host_cli "$cli"
+      case "$cli" in
+        gh)
+          next_steps+=$'\n  - Sign in to GitHub after registering the SSH key.\n    gh auth login --web --git-protocol ssh --skip-ssh-key'
+          ;;
+        glab)
+          next_steps+=$'\n  - Sign in to GitLab. For a self-hosted instance, add --hostname <host>.\n    glab auth login --git-protocol ssh'
+          ;;
+      esac
+    done
+  fi
 }
 
 install_linux_docker() {
@@ -93,7 +184,7 @@ install_arch() {
   local packages=(curl docker docker-compose dbeaver)
   command -v bruno >/dev/null 2>&1 || packages+=(fuse2)
   if ! pacman -Q "${packages[@]}" >/dev/null 2>&1; then
-    sudo pacman -Syu --needed --noconfirm "${packages[@]}"
+    install_linux_packages "${packages[@]}"
   fi
 
   if ! command -v hex >/dev/null 2>&1; then
@@ -127,6 +218,7 @@ install_linux() {
 
   if [ "$ID" = arch ]; then
     install_arch "${disk_arch/aarch64/arm64}"
+    install_host_clis "$ID"
     return
   fi
 
@@ -136,34 +228,22 @@ install_linux() {
     debian|ubuntu) install_linux_apps deb "$disk_arch" "$deb_arch" "$hex_arch" ;;
     fedora|rhel|centos) install_linux_apps rpm "$disk_arch" "$disk_arch" "$hex_arch" ;;
   esac
+  install_host_clis "$ID"
 }
 
-install_agents() {
-  if ! command -v opencode >/dev/null 2>&1; then
-    npm install --global --prefix "$HOME/.local" @opencode/cli
-  fi
-  if ! command -v claude >/dev/null 2>&1; then
-    curl -fsSL https://claude.ai/install.sh -o "$download_dir/claude.sh"
-    bash "$download_dir/claude.sh" stable
-  fi
-  if ! command -v codex >/dev/null 2>&1; then
-    curl -fsSL https://chatgpt.com/codex/install.sh -o "$download_dir/codex.sh"
-    CODEX_NON_INTERACTIVE=1 CODEX_INSTALL_DIR="$HOME/.local/bin" sh "$download_dir/codex.sh"
-  fi
-  for agent in opencode claude codex; do
-    command -v "$agent" >/dev/null || { echo "workstation setup could not find $agent on PATH" >&2; return 1; }
-  done
-  opencode --version >/dev/null || { echo "workstation setup found opencode, but it could not run" >&2; return 1; }
-}
-
-case "$(uname)" in
+trap finish_workstation EXIT
+download_dir=$(mktemp -d)
+platform=$(uname)
+case "$platform" in
   Darwin) install_macos ;;
   Linux) install_linux ;;
-  *) echo "unsupported workstation OS: $(uname)" >&2; exit 1 ;;
+  *) echo "unsupported workstation OS: $platform" >&2; exit 1 ;;
 esac
-install_agents
-
-if [ "$(uname)" = Linux ] && ! docker info >/dev/null 2>&1; then
-  echo "Docker is installed but this session cannot reach the daemon." >&2
-  echo "Check that Docker is running and accessible, then run docker info." >&2
+if ! docker info >/dev/null 2>&1; then
+  case "$platform" in
+    Darwin) next_steps+=$'\n  - Open Docker Desktop and finish any first-run prompts, then run docker compose version.' ;;
+    Linux) next_steps+=$'\n  - This terminal cannot reach Docker. Check that Docker is running and accessible, then run docker info.' ;;
+  esac
 fi
+
+echo "Workstation setup complete."

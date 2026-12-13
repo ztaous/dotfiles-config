@@ -4,6 +4,7 @@ set -euo pipefail
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SSH_KEY="$HOME/.ssh/id_ed25519_github"
 BACKUPS="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/backups"
+next_steps=
 
 backup_path() {
   local dir="$BACKUPS/$1" snapshot
@@ -55,6 +56,7 @@ link() {
 }
 
 install_packages() {
+  echo "Checking core packages"
   bash "$DOTFILES/scripts/packages.sh"
 }
 
@@ -118,8 +120,12 @@ configure_ssh() (
 )
 
 setup_macos() {
+  local note
   [ "$(uname)" = "Darwin" ] || return 0
-  bash "$DOTFILES/scripts/macos.sh"
+  note=$(bash "$DOTFILES/scripts/macos.sh")
+  if [ -n "$note" ]; then
+    next_steps+=$'\n  - '"$note"
+  fi
 }
 
 link_format() {
@@ -211,14 +217,16 @@ link_agents() {
   sync_skills
 }
 
+setup_agents() {
+  echo "Setting up agent tools and configuration"
+  bash "$DOTFILES/scripts/agents.sh"
+  link_agents
+}
+
 gen_ssh_key() {
   if [ -f "$SSH_KEY" ]; then
     chmod 600 "$SSH_KEY"
     return
-  fi
-  if [ ! -t 0 ]; then
-    echo "SSH key generation requires an interactive terminal" >&2
-    return 1
   fi
   ssh-keygen -t ed25519 -f "$SSH_KEY" -C "$(whoami)@$(hostname)"
   echo
@@ -228,13 +236,7 @@ gen_ssh_key() {
   else
     cat "$SSH_KEY.pub"
   fi
-  echo "add the key at https://github.com/settings/keys"
-  echo "add it once as an authentication key and again as a signing key"
-}
-
-setup_packages() {
-  install_packages
-  setup_macos
+  next_steps+=$'\n  - Add the public key at https://github.com/settings/keys as both an authentication key and a signing key.'
 }
 
 setup_ssh() {
@@ -243,25 +245,40 @@ setup_ssh() {
   gen_ssh_key
 }
 
-setup_all() {
-  setup_packages
+setup_core() {
+  install_packages
+  echo "Setting up core configuration"
+  setup_macos
   link_format
   link_git
   link_bash
   setup_ssh
   link_tmux
   link_nvim
-  link_agents
 }
 
 setup_workstation() {
-  setup_all
-  bash "$DOTFILES/scripts/workstation.sh"
+  setup_core
+  setup_agents
+  echo "Setting up workstation tools"
+  exec bash "$DOTFILES/scripts/workstation.sh" "$next_steps"
 }
 
 usage() {
-  echo "usage: ${0##*/} [all|workstation|packages|format|git|bash|ssh|tmux|nvim|agents]..."
-  echo "       ${0##*/} --clear-backups"
+  local command="./${0##*/}"
+  cat <<EOF
+Setup
+  $command               Install core packages and configure Bash, Git, SSH, tmux, and Neovim.
+  $command workstation   Run core and agent setup, then add desktop apps and workstation CLIs.
+
+Selective setup
+  $command packages      Install core packages only.
+  $command agents        Install OpenCode, Claude Code, and Codex CLI and link their configuration.
+  $command <target> ...  Configure one or more of format, git, bash, ssh, tmux, nvim.
+
+  $command --clear-backups  Remove completed backups created by setup.
+  $command --help           Show this help. The all target is an alias for core setup.
+EOF
 }
 
 validate_target() {
@@ -277,22 +294,21 @@ validate_target() {
 
 run_target() {
   case "$1" in
-    all) setup_all ;;
+    all) setup_core ;;
     workstation) setup_workstation ;;
-    packages) setup_packages ;;
+    packages) install_packages ;;
     format) link_format ;;
     git) link_git ;;
     bash) link_bash ;;
     ssh) setup_ssh ;;
     tmux) link_tmux ;;
     nvim) link_nvim ;;
-    agents) link_agents ;;
+    agents) setup_agents ;;
   esac
 }
 
 if [ "$#" -eq 0 ]; then
-  setup_all
-  exit
+  set -- all
 fi
 
 if [ "$#" -eq 1 ] && { [ "$1" = "-h" ] || [ "$1" = "--help" ]; }; then
@@ -318,6 +334,23 @@ if [ "$#" -gt 1 ]; then
   done
 fi
 
+if [ ! -f "$SSH_KEY" ] && [ ! -t 0 ]; then
+  for target in "$@"; do
+    case "$target" in
+      all|workstation|ssh)
+        echo "No GitHub SSH key found at $SSH_KEY. Run setup in an interactive terminal to create it." >&2
+        exit 1
+        ;;
+    esac
+  done
+fi
+
+trap 'if [ -n "$next_steps" ]; then printf "Next steps%s\n" "$next_steps"; fi' EXIT
 for target in "$@"; do
   run_target "$target"
 done
+
+case "$1" in
+  all) echo "Core setup complete." ;;
+  *) echo "Setup complete." ;;
+esac

@@ -20,9 +20,6 @@ permissions:
   - action: glob
     resource: "*"
     effect: allow
-  - action: grep
-    resource: "*"
-    effect: allow
 ---
 
-Review the diff and evidence supplied for your assignment. Read relevant project files to check findings. Give the file and line, impact, and evidence for each finding. Report material checks you could not verify. When asked to consolidate, combine duplicate findings and return one report.
+Review the pinned candidate within your assignment. Read relevant files only when they match the reviewed version. Ask the calling session for files or check results you need. Give the file and line, impact, and evidence for each finding. Report material gaps in the evidence.
