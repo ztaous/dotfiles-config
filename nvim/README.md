@@ -28,9 +28,7 @@ Neovim. lazy.nvim installs missing plugins on the first start.
 ## Language support
 
 Language servers are configured for C, C++, Java, Python, Rust, SQL,
-JavaScript, TypeScript, and Lua. Mason automatically installs `jdtls`,
-`pyright`, `rust-analyzer`, `sqls`, `vtsls`, and `lua-language-server`;
-`clangd` must be available on `PATH`.
+JavaScript, TypeScript, and Lua. On the first file open, Mason checks for `jdtls`, `pyright`, `rust-analyzer`, `sqls`, `vtsls`, and `lua-language-server` and installs any that are missing. `clangd` must be available on `PATH`.
 
 For Java language support, make a JDK compatible with the installed `jdtls` version available through `JAVA_HOME` or on `PATH`.
 
@@ -105,7 +103,7 @@ The leader key is `Space`.
 - Lua: `stylua`
 - Bash: `shfmt`
 - Kotlin: `ktlint`
-- SQL: `sqlfluff`
+- SQL: `sqlfluff`. Set the project dialect in its SQLFluff configuration, such as `dialect = postgres` under `[sqlfluff]` in `.sqlfluff`.
 
 ## Appearance
 

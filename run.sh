@@ -72,11 +72,12 @@ configure_ssh() (
   local existing="$config" legacy staged backup=
 
   if [ -L "$config" ]; then
-    if has_github_host "$config"; then
-      return
-    fi
-    echo "SSH config is a symlink; add the GitHub host to its source" >&2
-    return 1
+    echo "Skipping SSH config update because $config is a symlink." >&2
+    return 0
+  fi
+  if grep -Eiq '^[[:space:]]*Include([[:space:]=]|$)' "$config" 2>/dev/null; then
+    echo "Skipping SSH config update because $config uses Include." >&2
+    return 0
   fi
 
   if has_github_host "$config"; then
@@ -190,13 +191,22 @@ sync_skills() {
 }
 
 link_agents() {
+  local src target
+  local commands=agents/opencode/commands
+  local destination=.config/opencode/commands
+
   link agents/AGENTS.md .codex/AGENTS.md
   link agents/AGENTS.md .claude/CLAUDE.md
   link agents/AGENTS.md .config/opencode/AGENTS.md
-  link agents/opencode/commands/design.md .config/opencode/commands/design.md
-  link agents/opencode/commands/save-plan.md .config/opencode/commands/save-plan.md
-  link agents/opencode/commands/implement.md .config/opencode/commands/implement.md
-  link agents/opencode/commands/review-change.md .config/opencode/commands/review-change.md
+  for src in "$DOTFILES/$commands"/*.md; do
+    link "$commands/${src##*/}" "$destination/${src##*/}"
+  done
+  for target in "$HOME/$destination"/*.md; do
+    if [ -L "$target" ] && [ ! -e "$target" ] && [ "$(readlink "$target")" = "$DOTFILES/$commands/${target##*/}" ]; then
+      rm -- "$target"
+      echo "removed stale command link $destination/${target##*/}"
+    fi
+  done
   link agents/opencode/agents/reviewer.md .config/opencode/agents/reviewer.md
   sync_skills
 }
