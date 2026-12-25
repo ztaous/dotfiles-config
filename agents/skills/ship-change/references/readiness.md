@@ -1,25 +1,21 @@
 # Readiness
 
-Use the local target for readiness, draft text and local integration.
-For publication and remote integration, verify the [host](git-host.md)
-and use the destination tip fetched for this operation.
+Use the local target for a local assessment, draft text or local merge.
+For remote actions, use the [verified target tip](git-host.md#rules)
+fetched for this preview.
 
 1. Pin the [comparison](../../review-change/references/candidate.md).
-   Check all outgoing history for missing commits and unintended files.
-   Block private instructions, notes and [plans](../../plan-change/references/workflow.md),
-   including custom paths and files later removed.
-2. From a checkout of the candidate, run
-   `agent-push check <candidate> <target-tip>` with full commit IDs.
-   Stop on error. If the target moved, reassess compatibility even when
-   the merge is clean.
-3. For missing or stale evidence, run [test-change](../../test-change/SKILL.md)
-   on the exact commit and [review-change](../../review-change/SKILL.md)
-   on the pinned comparison. Reuse review for behavior-preserving corrections
-   after checking the diff. For releases, check rollout, migrations,
-   monitoring and rollback.
+   From the candidate checkout, run `agent-push check <candidate> <target-tip>`
+   with full commit IDs. Stop on error or a different comparison.
+2. Check that the outgoing history contains exactly the intended work.
+   Look for private instructions, notes and [plans](../../plan-change/references/workflow.md)
+   even at custom paths or in files later removed. If the target moved,
+   reassess compatibility even when the merge is clean.
+3. Reuse valid evidence. For missing or stale results, [test](../../test-change/SKILL.md)
+   the candidate and [review](../../review-change/SKILL.md) the comparison
+   as needed. For releases, check rollout, migrations, monitoring and rollback.
 
-Report **Ready** or **Blocked** for the exact comparison, with checks and
-gaps. Block unintended history, conflicts, failed or missing required checks,
-missing required reviews and unresolved blocking findings.
-Pending host checks alone permit a draft.
-Return the verdict to the caller. Leave fixes to `build-change`.
+Return **Ready** or **Blocked** with the comparison, checks and gaps.
+Stop publication or integration for unintended history, conflicts, missing
+or failed required checks, missing required reviews or unresolved blockers.
+Pending host checks alone permit a draft. Leave fixes to `build-change`.

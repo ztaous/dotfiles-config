@@ -35,52 +35,51 @@ Use GitHub (`gh`), GitLab (`glab`) or an equivalent configured integration.
 2. Ask once for explicit approval of the exact batch. For branch publication,
    ask for confirmation of human review at the same time. Partial approval
    covers only independent items the user names. Integration needs its own approval.
-3. Recheck the account, destination and affected state before each write. Accept only
-   expected results of preceding approved actions. Execute in dependency
-   order, verify each result and return links. Do not ask the user to run
-   approved commands. A client may still prompt for tool access.
-4. Stop on changed inputs, ambiguity or partial failure. Report successes,
-   unknown outcomes and remaining work. Verify live state before retrying.
-   Never repeat or silently undo a successful write. Reassess changes and
-   obtain fresh approval for the revised preview.
+3. Carry out the [approved writes](#approved-writes) and return the results and links.
 
-## Publication checks
+## Approved writes
 
-Use the target tip and candidate from readiness. Record the current state
-separately from the proposed edits:
+Work in dependency order. Before each write, recheck the account,
+destination and affected state against the preview. Verify each result
+before continuing. `agent-push` checks the Git destination and expected
+tips and verifies the updated ref. Check host rules, request state and
+other effects separately.
 
-1. Verify the source and target repositories, URLs and default branches.
-   Stop for an unknown default, a protected or default source, or identical
-   branch names. The checked-out branch must be the proposed source.
-2. Inspect `git -c http.followRedirects=false ls-remote --heads <url> refs/heads/<source>` and look up
-   requests for that source repository and branch. Check all pages before
-   concluding a request is absent (raise `gh pr list --limit` or paginate
-   the API; use `glab mr list --page`). Stop on incomplete or ambiguous results.
-3. Record the remote source tip and matching request, or their absence.
-   Include ID, repositories, branches, draft status, commit, title and body.
-   Stop on a non-draft request.
+Stop on unexpected changes, ambiguity or failure. Report what succeeded,
+what remains and any unknown outcome. Check live state before retrying.
+Never repeat or silently undo a successful write. Get fresh approval for
+a revised preview.
 
 ## Publish
 
-Immediately before publication, repeat the [publication checks](#publication-checks)
-and fetch the target again. Stop if the target, source or request changed.
-Run `agent-push check <candidate> <target-tip>` with full commit IDs.
-Stop on error or a mismatch with the reviewed comparison.
+Use the comparison and target tip from readiness. Verify both repositories,
+URLs and default branches. The checked-out source must be unprotected,
+non-default and named differently from the target.
 
-Skip the push if the source already matches the candidate. Otherwise use
-[agent-push](../scripts/agent-push) with the original source tip (fetch it
-if needed) or `absent` for a new branch:
+Record the source tip from `git -c http.followRedirects=false ls-remote --heads <url> refs/heads/<source>`
+or `absent`. Look up requests for that repository and branch across all
+pages (`gh pr list --limit` or paginated API, `glab mr list --page`).
+Record the matching draft's ID, repositories, branches, commit, title and
+body, or its absence. Stop on a non-draft, incomplete or ambiguous result.
+Omit the push if the source already matches the candidate.
+
+[Preview](#public-action-preview) the repositories, branches, source tip,
+target tip, exact comparison and any requested [draft](change-description.md).
+Before each [approved write](#approved-writes), recheck branch protections,
+default branches and the request. For a push, [agent-push](../scripts/agent-push)
+rechecks the comparison and both tips:
 
 ```sh
 agent-push feature <remote> <url> <target> <target-tip> <source> <candidate> <old-source-tip|absent>
 ```
 
-For a fork, append the target repository's verified remote name and URL.
-Verify the remote commit at the push URL.
+Fetch the old source tip if needed. For a fork, append the target remote's
+verified name and URL.
 
-If the preview included a draft, recheck the target tip and request before
-opening or updating it. Only the approved push may have changed the source
-commit. Stop on any other change or a ready, closed or unrelated request.
+For a draft, verify the checked-out branch, candidate and both remote tips.
+Only the approved push may have changed the source commit. Stop on any
+other change or a ready, closed or unrelated request. Return the request
+link and check status.
 
 ## Read
 

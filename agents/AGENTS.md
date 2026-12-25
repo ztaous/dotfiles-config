@@ -44,7 +44,7 @@ Unlisted writes stay manual.
 ## Git and checks
 
 - Before branching, switching or merging, follow the guard in `plan-change/references/workflow.md`. Resolve comparisons with `review-change/references/candidate.md`. Ask if evidence conflicts.
-- Run relevant project checks directly before reporting completion. Use the shell tool's time limit; `timeout` hides commands from permission rules.
+- Run required project checks directly. Match additional checks to the impact on users and callers. Use the shell tool's time limit; `timeout` hides commands from permission rules.
 - Use one short Conventional Commit title, empty body and no optional trailers. Project contribution and disclosure rules take precedence. Outside `build-change`, commit only on request. When the user commits, give scoped commands.
 
 ## Reporting

@@ -12,19 +12,23 @@ results. Keep the review read-only.
 
 ## Choose review depth by consequence
 
-- **High risk:** two independent reviewers for sensitive data, permissions,
-  concurrency, consequential architecture or interface changes, migrations
-  and hard-to-reverse behavior.
-- **Light:** self-check trivial corrections, comments, formatting and
-  non-executable documentation where consequences are limited.
-- **Standard:** one independent reviewer for other changes.
+Judge the combined change by what could go wrong for callers and users.
+Honor stricter requirements and explicit requests for independent review.
 
-For independent review, use a fresh `reviewer` session. When two are needed,
+- **Two independent reviewers** for high-risk changes to sensitive data,
+  permissions, concurrency, architecture or shared interfaces, as well as
+  migrations and other changes that are hard to reverse.
+- **Self-review** a low-risk, localized change when the effects are clear
+  and the checks cover them. Inspect the diff directly.
+- **One independent reviewer** for other changes, including substantial
+  features, complex logic or uncertainty about the impact.
+
+For independent review, use a fresh `reviewer` session. If two are needed,
 run `second-reviewer` in parallel or reuse the role in another fresh session.
 Respect the user's model choices. Sessions can share a model. Self-check
-any gaps and report missing independent review as outstanding.
+any gaps and report missing required reviews as outstanding.
 
-Give each reviewer the [complete comparison](references/candidate.md#review-evidence),
+Give each reviewer the [complete comparison](references/candidate.md#independent-review),
 requirements, commits, project rules, check results, risks and the criteria
 below. Omit the author's verdict.
 
@@ -53,8 +57,12 @@ repetition, disproportionate detail and unsupported or exaggerated claims.
 
 Merge duplicates. Trace or reproduce serious findings. For a design objection,
 show the concrete cost and a simpler viable alternative. Drop unsupported
-claims. Identify gaps separately. Review corrections only for new risks.
+claims. Identify gaps separately.
 
-Lead with actionable findings by severity. Give location, evidence and impact.
-State the comparison, review depth, known model diversity, checks and gaps.
-Say when no findings remain. Return findings to the caller without editing.
+After corrections, check the diff against the reviewed version and verify
+the findings were addressed. Keep valid review results. Seek further
+independent review only for new risks.
+
+Return findings by severity with location, evidence and impact. State the
+comparison, review depth, checks and gaps. For independent reviews, include
+known model diversity. Say when no findings remain.

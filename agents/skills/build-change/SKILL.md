@@ -41,11 +41,10 @@ Work one useful increment at a time. Apply these steps to review fixes too.
    leftovers, redundant checks and workarounds that hide errors. In affected
    sections, check existing and new comments and documentation. Remove
    unnecessary text, correct errors and preserve useful rationale and constraints.
-4. **Verify and commit.** Run [test-change](../test-change/SKILL.md) on the
-   working changes. Resolve failures and inspect the staged diff. Commit
-   the increment with its tests and relevant docs. Follow the
-   [correction rules](../plan-change/references/workflow.md#corrections).
-   Tick verified tasks privately. Never stage the plan.
+4. **Verify and commit.** [Test the affected behavior](../test-change/SKILL.md),
+   resolve failures and inspect the staged diff. Commit the increment with
+   its tests and relevant docs. Follow the [correction rules](../plan-change/references/workflow.md#corrections).
+   If there is a private plan, tick verified tasks and keep it out of Git.
 
 Pause affected work for uncertain ownership, new risks or scope changes.
 For material revisions, obtain approval, update the agreed plan and reopen
@@ -53,20 +52,20 @@ affected checks. Continue independent work.
 
 ## Hand back
 
-Run the full relevant checks on the exact commit with `test-change`. Give
-[review-change](../review-change/SKILL.md) the combined comparison,
-requirements and results. Check shared interfaces earlier if later work
-depends on them.
+Confirm the checks cover the exact commit. Reuse [matching results](../test-change/SKILL.md#select-checks)
+and run any outstanding checks. [Review](../review-change/SKILL.md) the combined
+diff against the requirements and results. Check shared interfaces earlier
+if later work depends on them.
 
-Verify findings against actual use. Fix confirmed blockers. For other
-findings, weigh the benefit against added complexity. Explain material
-deferrals. Verify the corrected commit, reusing valid results. Request
-focused review only for new risks. If major problems recur, revisit the design.
+Verify findings against actual use. Fix confirmed blockers and check the
+corrections. Weigh other fixes against their cost and explain material
+deferrals. Revisit the design if major problems recur.
 
-When all tasks, checks and required reviews pass, record the final commit
-and results and archive any plan privately without overwriting another.
-Report the branch, target, exact comparison, checks, review and gaps.
-If work is split across checkouts, identify the build checkout and plan path.
-For partial work, state what remains. If publication or integration was
-also requested, pass the comparison and results to [ship-change](../ship-change/SKILL.md)
-for a preview only. Otherwise stop for human review.
+If working from a plan, record the commit and results there. Archive it
+privately once all tasks, checks and required reviews pass. Preserve existing
+archives. For partial work, leave the plan active and state what remains.
+
+Give one summary with the outcome, branch, target, comparison, checks,
+review and gaps. Identify separate checkouts and plan paths if used.
+If publication or integration was requested, use the same evidence for
+a [preview](../ship-change/SKILL.md). Otherwise stop for human review.

@@ -35,14 +35,14 @@ with a check of the branch, commits and pending edits.
 
 ## Verification and review
 
-`/test` includes local edits by default. The final checks run against the
-exact commit, so an uncommitted fix can't hide a failure.
+`/test` includes local edits by default. Before handoff, the agent checks
+that the results cover the committed change. For the search shortcut,
+that means trying both shortcuts from a nested package.
 
-| Change | Review |
-|---|---|
-| Trivial correction | Self-review |
-| Standard change | One independent reviewer |
-| High risk, such as a data migration | Two independent reviewers with different priorities |
+The agent can review its own fix when the impact is limited and well
+covered. A substantial change or uncertainty about the effects calls for
+an independent reviewer. High-risk changes, such as a data migration,
+get two reviewers with different priorities.
 
 In [Neovim](../nvim/README.md#git-review), use `Space gP` to review the
 current branch against its target. Use `Space gR` for unpushed work,
@@ -50,8 +50,8 @@ current branch against its target. Use `Space gR` for unpushed work,
 local edits. For another checkout or an exact snapshot, use the reported
 commits with `:Gitsigns diff <base>..<commit>` or `git diff <base> <commit>`.
 
-Review covers the combined change. After a fix, run the affected checks.
-Only new risks need another independent review.
+Review covers the whole change. After a correction, the agent reruns
+affected checks. Only new risks need another independent review.
 
 ## Publication
 

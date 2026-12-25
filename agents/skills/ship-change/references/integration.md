@@ -15,12 +15,10 @@ Stop here without contacting a host.
 
 ## Remote approval
 
-1. Verify the [host](git-host.md), account, default branch and single push
-   destination. Fetch the target and any remote source. Check [readiness](readiness.md)
-   for all outgoing commits against the fetched target. For cleanup alone,
-   verify ancestry. Keep the checkout clean and preserve private files and
-   other worktrees. Apply the [branch guard](../../plan-change/references/workflow.md#branch-changes)
-   before local switches and merges.
+1. Require a clean checkout. Preserve private files and other worktrees.
+   [Verify the host](git-host.md#rules) and fetch the default branch and any
+   remote source. Check [readiness](readiness.md) against that default tip.
+   For cleanup alone, check ancestry instead.
 2. [Check](git-host.md#read) branch protections, CI results, reviews, open
    requests and automatic branch deletion or issue closure. Stop on
    protected targets, unknown state, objections, unmet requirements, drafts
@@ -28,8 +26,9 @@ Stop here without contacting a host.
 3. Show the repository, method, request if applicable, branches, full commit
    IDs, checks, effects and requested local or remote cleanup. After human
    review, get explicit approval for integration, separate from publication.
-4. Recheck each step against the preview and the verified results so far.
-   If anything changes or fails, [stop and report](git-host.md#public-action-preview).
+4. Follow [approved writes](git-host.md#approved-writes). Apply the
+   [branch guard](../../plan-change/references/workflow.md#branch-changes)
+   before local switches and merges.
 
 ## Merge a request
 
@@ -48,9 +47,8 @@ the full merge commit in the preview. Preserve it until verification.
 
 After approval, recheck the request and use
 `agent-push merge <remote> <url> <default> <base> <source> <tip> <merge-commit>`.
-This advances the exact target to the approved two-parent merge. Verify
-the target, source and host's merged state before cleanup. On any discrepancy
-report the actual result and stop. Never close a request to simulate a merge.
+Verify the source and the host's merged state before cleanup. Never close
+a request to simulate a merge.
 
 ## Advance or clean up branches
 
@@ -58,7 +56,7 @@ Use `agent-push advance <remote> <url> <default> <base> [<source>] <tip>`
 with the fetched default tip as `<base>` and its reviewed descendant as
 `<tip>`. For a direct push, apply any approved local fast-forward first
 and run from the clean default branch. Supply `<source>` only when merging
-from an existing remote branch. Verify the remote tips afterward.
+from an existing remote branch and verify that source afterward.
 
 For requested cleanup, require an unprotected, non-default source with
 no open requests using it as source or target. Require its unchanged tip
@@ -66,9 +64,7 @@ to be an ancestor of the verified default tip. Leave divergent, squashed
 or rebased branches in place if ancestry cannot be established. If the
 host already removed the branch as previewed, verify absence and skip it.
 Otherwise use `agent-push cleanup <remote> <url> <default> <integrated-tip> <source> <tip>`.
-The helper checks ancestry and uses an explicit Git lease to reject a
-concurrent change to the ref being updated. Never force a divergent update.
-Verify the result before touching local branches.
+Delete a local branch only after any requested remote cleanup succeeds.
 
 ## Local synchronization and cleanup
 
