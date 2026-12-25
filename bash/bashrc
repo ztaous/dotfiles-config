@@ -1,4 +1,5 @@
-for dotfiles_bin in "$HOME/.local/bin" "$HOME/.local/share/dotfiles/java/bin" "$HOME/.local/share/dotfiles/editor/bin"; do
+for dotfiles_bin in /opt/homebrew/opt/openjdk@25/bin "$HOME/.local/bin" \
+    "$HOME/.local/share/dotfiles/java/bin" "$HOME/.local/share/dotfiles/editor/bin"; do
   [ "$dotfiles_bin" = "$HOME/.local/bin" ] || [ -d "$dotfiles_bin" ] || continue
   PATH=":$PATH:"
   while [[ "$PATH" == *":$dotfiles_bin:"* ]]; do
@@ -19,8 +20,11 @@ HISTFILESIZE=20000
 shopt -s histappend checkwinsize
 
 sync_history() {
-  history -a
-  history -n
+  # Appending can move Bash's history cursor past another terminal's commands.
+  if [[ -n ${HISTFILE:-} ]] && history -a && [[ -s $HISTFILE && -r $HISTFILE ]]; then
+    history -c
+    history -r
+  fi
 }
 
 case ";${PROMPT_COMMAND:-};" in
@@ -38,6 +42,11 @@ PROMPT_DIRTRIM=3
 PS1='\[\e[32m\]\u@\h\[\e[0m\] \[\e[1;34m\]\w\[\e[0;35m\]$(prompt_git_branch)\[\e[0m\] \$ '
 
 if command -v fzf >/dev/null 2>&1; then
-  fzf_init="$(fzf --bash 2>/dev/null)" && eval "$fzf_init"
+  if fzf_init="$(fzf --bash 2>/dev/null)"; then
+    eval "$fzf_init"
+  elif [ -r /usr/share/doc/fzf/examples/key-bindings.bash ]; then
+    . /usr/share/doc/fzf/examples/key-bindings.bash
+    [ ! -r /usr/share/bash-completion/completions/fzf ] || . /usr/share/bash-completion/completions/fzf
+  fi
   unset fzf_init
 fi
