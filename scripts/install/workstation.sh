@@ -56,7 +56,7 @@ report_unavailable_host_cli() {
 
 host_cli_next_step() {
   case "$1" in
-    gh) next_steps+=$'\n  - Sign in to GitHub.\n    gh auth login --hostname github.com --web --git-protocol ssh --skip-ssh-key' ;;
+    gh) next_steps+=$'\n  - Sign in to GitHub. Skip SSH key upload if already registered.\n    gh auth login --hostname github.com --web --git-protocol ssh' ;;
     glab) next_steps+=$'\n  - Sign in to GitLab.\n    glab auth login --git-protocol ssh' ;;
   esac
 }

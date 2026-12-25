@@ -80,9 +80,9 @@ also saves the passphrase in Keychain.
 ## Optional command-line sign-in
 
 Workstation setup installs `gh` and `glab` where available. Each has its
-own sign-in, separate from Git over SSH.
+own sign-in. If the host already has your SSH key, you can skip the upload.
 
 ```sh
-gh auth login --hostname github.com --web --git-protocol ssh --skip-ssh-key
+gh auth login --hostname github.com --web --git-protocol ssh
 glab auth login --git-protocol ssh
 ```
