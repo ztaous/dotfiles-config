@@ -1,0 +1,78 @@
+sync_skills() {
+  local destination src
+
+  for destination in .agents/skills .claude/skills; do
+    for src in "$DOTFILES"/agents/skills/*/; do
+      src=${src%/}
+      link "agents/skills/${src##*/}" "$destination/${src##*/}"
+    done
+  done
+}
+
+claude_settings="$HOME/.claude/settings.json"
+claude_rules="$DOTFILES/agents/claude/permissions.json"
+opencode_settings="$HOME/.config/opencode/opencode.json"
+
+check_agent_settings() {
+  local settings
+  for settings in "$claude_settings" "$opencode_settings"; do
+    check_parent "$settings"
+    if [ -L "$settings" ] || { [ -e "$settings" ] && [ ! -f "$settings" ]; }; then
+      echo "Expected a regular file at $settings. Move it aside before retrying." >&2
+      return 1
+    fi
+  done
+}
+
+install_agent_settings() (
+  local dst=$claude_settings staged
+  check_agent_settings
+  # OpenCode otherwise saves personal settings through the shared opencode.jsonc link.
+  [ -e "$opencode_settings" ] || (set -C; printf '{}\n' > "$opencode_settings")
+  remove_stale_links agents/skills .agents/skills
+  remove_stale_links agents/skills .claude/skills
+  remove_stale_links agents/opencode/commands .config/opencode/commands
+  [ "$(path_id "$dst")" = "$claude_original" ] || { echo "Settings changed: $dst. Retry setup." >&2; exit 1; }
+  if [ "$claude_action" = keep ]; then exit 0; fi
+  staged=$(mktemp "$dst.XXXXXX")
+  trap 'rm -f -- "$staged"' EXIT
+  if [ -s "$dst" ]; then
+    cp -p "$dst" "$staged"
+    jq -es '.[0].permissions as $rules | .[1] | .permissions += $rules' "$claude_rules" "$dst" > "$staged"
+  else
+    cat "$claude_rules" > "$staged"
+  fi
+  mv -f "$staged" "$dst"
+)
+
+link_agents() {
+  local src
+  local commands=agents/opencode/commands
+  local destination=.config/opencode/commands
+  check_agent_settings
+  claude_original=$(path_id "$claude_settings")
+  claude_action=add
+  if [ -s "$claude_settings" ]; then
+    command -v jq >/dev/null || { echo 'Run ./run.sh packages first. Reading Claude settings requires jq.' >&2; return 1; }
+    claude_action=$(jq -res '
+      if length != 2 or (.[1] | type) != "object" then error("Expected one JSON object") end |
+      .[0].permissions as $rules | .[1].permissions |
+      if .allow == null and .ask == null and .deny == null then "add"
+      elif {allow,ask,deny} == $rules then "keep" else "replace" end' "$claude_rules" "$claude_settings") ||
+      { echo "Check jq and $claude_settings before retrying." >&2; return 1; }
+    if [ "$claude_action" = replace ]; then conflicts+=("$claude_settings (permission lists only)"); fi
+  fi
+  link agents/AGENTS.md .codex/AGENTS.md
+  link agents/AGENTS.md .claude/CLAUDE.md
+  link agents/AGENTS.md .config/opencode/AGENTS.md
+  for src in "$DOTFILES/$commands"/*.md; do
+    link "$commands/${src##*/}" "$destination/${src##*/}"
+  done
+  link agents/opencode/permissions.json .config/opencode/opencode.jsonc
+  link agents/opencode/agents/reviewer.md .config/opencode/agents/reviewer.md
+  link agents/opencode/agents/reviewer.md .config/opencode/agents/second-reviewer.md
+  link agents/claude/agents/reviewer.md .claude/agents/reviewer.md
+  link agents/codex/agents/reviewer.toml .codex/agents/reviewer.toml
+  link agents/codex/rules/dotfiles.rules .codex/rules/dotfiles.rules
+  sync_skills
+}
