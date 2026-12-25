@@ -33,8 +33,13 @@ expect_conflict() {
 
 # OpenCode uses whole-value wildcards, optional trailing " *" and the last match.
 opencode_effect() {
-  jq -r --arg resource "$1" --arg action "${2:-shell}" --arg home "$HOME" '
-    def pattern: gsub("(?<c>[.+^${}()|\\[\\]\\\\])"; "\\" + .c) | gsub("\\*"; ".*") | gsub("\\?"; ".")
+  jq -r --arg resource "$1" --arg action "${2:-shell}" --arg home "$HOME" \
+    --arg temp "$(<"$HOME/.config/opencode/dotfiles-temp")" \
+    --arg skills "$(<"$HOME/.config/opencode/dotfiles-skills")" '
+    def pattern:
+      if . == "{file:~/.config/opencode/dotfiles-temp}" then $temp
+      elif . == "{file:~/.config/opencode/dotfiles-skills}" then $skills else . end
+      | gsub("(?<c>[.+^${}()|\\[\\]\\\\])"; "\\" + .c) | gsub("\\*"; ".*") | gsub("\\?"; ".")
       | if endswith(" .*") then .[:-3] + "( .*)?" else . end | "^" + . + "$";
     [.permissions[] | select(.action == $action) | select(.resource | sub("^~/"; $home + "/") | pattern as $p | $resource | test($p)) | .effect]
     | last // "default"' "$opencode"
@@ -161,8 +166,15 @@ check ask 'gh auth status --hostname github.com --show-token' opencode
 check deny 'git push'
 check deny "ssh host 'git -C x push origin main'" opencode
 check ask '/srv/other/*' opencode external_directory
-check allow '/tmp/opencode/x/*' opencode external_directory
+temp_root=$(cd "${TMPDIR:-${TMP:-${TEMP:-/tmp}}}" && pwd -P)
+check allow "$temp_root/opencode/*" opencode external_directory
+check allow "$temp_root/opencode/worktree/agents/skills/*" opencode external_directory
+check ask "$temp_root/opencode-other/*" opencode external_directory
+check ask "$temp_root/*" opencode external_directory
 check allow "$HOME/.agents/skills/build-change/*" opencode external_directory
+check ask "$HOME/.agents/skills/build-change/SKILL.md" opencode edit
+check allow "$root/agents/skills/build-change/references/*" opencode external_directory
+check ask "$root/agents/skills/build-change/SKILL.md" opencode edit
 
 for tool in agent-host-read agent-push; do
   [[ "$HOME/.local/bin/$tool" -ef "$root/agents/skills/ship-change/scripts/$tool" ]] || fail "missing $tool"
@@ -265,12 +277,16 @@ cmp "$claude" "$work/claude.json"
 [[ ! -L "$HOME/.agents/skills/removed" && -L "$HOME/.agents/skills/other" ]] || fail 'stale link ownership'
 
 new_home links
-for path in "$opencode_local" "$claude"; do
+for path in "$opencode_local" "$claude" "$HOME/.config/opencode"/dotfiles-{temp,skills}; do
   ln -s missing "$path"
   expect_conflict "$path"
   [[ -L "$path" && ! -e "$path" ]] || fail "wrote through $path"
   rm "$path"
 done
+echo personal > "$HOME/.config/opencode/dotfiles-temp"
+expect_conflict "$HOME/.config/opencode/dotfiles-temp"
+grep -qx personal "$HOME/.config/opencode/dotfiles-temp" || fail 'lost personal file'
+rm "$HOME/.config/opencode/dotfiles-temp"
 ln -s "$work" "$HOME/.agents"
 expect_conflict "$HOME/.agents"
 [[ ! -e "$work/skills" ]] || fail 'installed through a redirected directory'
@@ -289,7 +305,16 @@ grep -q 'Git defaults skipped' "$work/log" || fail 'silent Git checkout overlap'
 [[ -f "$root/nvim/init.lua" && ! -L "$root/nvim" ]] || fail 'refresh replaced its own source'
 setup agents
 rm "$HOME/.config/opencode/commands/build.md" "$HOME/.bashrc"
-setup refresh
+mkdir "$work/custom temp"
+ln -s "$work/custom temp" "$work/alias"
+custom_temp=$(cd "$work/custom temp" && pwd -P)
+TMPDIR="$work/alias/" setup refresh
+check allow "$custom_temp/opencode/test/*" opencode external_directory
+check ask "$temp_root/opencode/*" opencode external_directory
+check ask "$root/agents/opencode/*" opencode external_directory
+ln -s "$HOME" "$work/custom temp/opencode"
+TMPDIR="$work/alias/" setup refresh
+check ask "$custom_temp/opencode/test/*" opencode external_directory
 [[ -L "$HOME/.config/opencode/commands/build.md" && -L "$HOME/.bashrc" ]] || fail 'refresh missed links'
 new_home incomplete
 mkdir "$HOME/.ssh"

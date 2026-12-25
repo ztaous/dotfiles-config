@@ -11,22 +11,43 @@ sync_skills() {
 
 claude_settings="$HOME/.claude/settings.json"
 claude_rules="$DOTFILES/agents/claude/permissions.json"
-opencode_settings="$HOME/.config/opencode/opencode.json"
+opencode_dir="$HOME/.config/opencode"
+opencode_settings="$opencode_dir/opencode.json"
 
 check_agent_settings() {
   local settings
-  for settings in "$claude_settings" "$opencode_settings"; do
+  for settings in "$claude_settings" "$opencode_settings" "$opencode_dir"/dotfiles-{temp,skills}; do
     check_parent "$settings"
     if [ -L "$settings" ] || { [ -e "$settings" ] && [ ! -f "$settings" ]; }; then
       echo "Expected a regular file at $settings. Move it aside before retrying." >&2
       return 1
     fi
+    if [[ $settings == "$opencode_dir"/dotfiles-* && -s $settings && $(<"$settings") != /*/'*' ]]; then
+      echo "Unexpected contents in $settings. Move it aside before retrying." >&2
+      return 1
+    fi
   done
 }
 
+opencode_path() (
+  local file="$opencode_dir/dotfiles-$1" dir=$2 pattern= staged
+  # OpenCode expands a missing file to an empty string. Keep the wildcard inside it.
+  if [[ $dir == /* && $dir != *[\*\?\\]* && ! -L $dir ]]; then
+    pattern="$dir/*"
+  fi
+  if [[ -f $file && $(<"$file") == "$pattern" ]]; then return; fi
+  staged=$(mktemp "$file.XXXXXX")
+  trap 'rm -f -- "$staged"' EXIT
+  printf '%s' "$pattern" > "$staged"
+  mv -f "$staged" "$file"
+)
+
 install_agent_settings() (
-  local dst=$claude_settings staged
+  local dst=$claude_settings staged temp=${TMPDIR:-${TMP:-${TEMP:-/tmp}}}
   check_agent_settings
+  [[ $temp == /* ]] && temp=$(cd "$temp" 2>/dev/null && pwd -P) || temp=
+  opencode_path temp "${temp:+$temp/opencode}"
+  opencode_path skills "$DOTFILES/agents/skills"
   # OpenCode otherwise saves personal settings through the shared opencode.jsonc link.
   [ -e "$opencode_settings" ] || (set -C; printf '{}\n' > "$opencode_settings")
   remove_stale_links agents/skills .agents/skills
