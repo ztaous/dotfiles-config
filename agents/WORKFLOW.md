@@ -1,84 +1,82 @@
 # Development workflow
 
-The [six skills](README.md#skills) support anything from a quick fix to
-a change that spans several sessions. Work normally stops at a local
-commit for human review.
+The [six skills](README.md#skills) can be used independently. Questions,
+tests and reviews leave the code unchanged. Implementation normally ends
+with a local commit for review.
 
-## From a question to a change
+## Example: search within a package
 
-“Why does `Space ff` show files from other packages while I'm editing
-this one?” has an answer in [Neovim's search settings](../nvim/README.md#navigation):
-the Git root takes priority over a nested `package.json`. The explanation
-stays in chat.
+Consider a repository with two packages, `web` and `api`, each with its
+own `package.json`. [Neovim's file search](../nvim/README.md#navigation)
+starts at the Git root, so `Space ff` finds files in both packages.
 
-“Add a shortcut to search just the current package” asks for a change.
-Once the key and behavior are clear, work can go straight to implementation.
-In a nested package, the new shortcut should find only package files.
-`Space ff` should still search the whole repository.
+Suppose the goal is to add a second shortcut, `Space fp`, for the current
+package. It would search from the nearest directory containing `package.json`
+and fall back to the file's directory outside a package. `Space ff` would
+keep its existing behavior.
 
-## Plans and branches
+## Planning and resuming work
 
-For a larger change, the proposal covers requirements and design together.
-When the request is just for a plan, approval saves it without switching
-branches. When the request includes implementation, approval also starts
-the build.
+With the shortcut and fallback defined, implementation can start directly.
+For larger changes, a plan records the requirements, design and progress.
+Approval saves the plan. Work begins on approval if the request also
+includes implementation.
 
-Most decisions stay in chat. Requested plans, `/build auto` and work
-across sessions use `design_plans/` in the original checkout. Git ignores
-that directory locally, including `design_plans/archive/` for completed
-plans. Project instructions and notes also stay private.
+Implementation usually starts on a feature branch. A small dotfile edit
+can stay on `main`. For changes that could disrupt a running editor, a
+separate checkout keeps the installed configuration intact during testing.
 
-Implementation usually starts on a new branch. A small dotfile edit
-can stay on `main`. Changes to linked settings can affect a running
-session, so riskier edits get a separate checkout. Resuming work starts
-with a check of the branch, commits and pending edits.
+The original checkout holds the plans in `design_plans/`, a directory
+excluded from Git locally. When work resumes, the agent checks the plan
+against the branch, commits and pending edits. Completed plans move to
+`design_plans/archive/`.
 
 ## Verification and review
 
-`/test` includes local edits by default. Before handoff, the agent checks
-that the results cover the committed change. For the search shortcut,
-that means trying both shortcuts from a nested package.
+With a file open in `web`, the proposed `Space fp` should find files only
+in `web`, while `Space ff` should still find files in both packages. From a
+file outside either package, `Space fp` should search just that file's directory.
 
-The agent can review its own fix when the impact is limited and well
-covered. A substantial change or uncertainty about the effects calls for
-an independent reviewer. High-risk changes, such as a data migration,
-get two reviewers with different priorities.
+`/test` includes local edits by default. Before handing over a commit,
+the agent checks that the results cover the committed change.
 
-In [Neovim](../nvim/README.md#git-review), use `Space gP` to review the
-current branch against its target. Use `Space gR` for unpushed work,
-`Space gD` for local edits or `Space gd` for the current file. All include
-local edits. For another checkout or an exact snapshot, use the reported
-commits with `:Gitsigns diff <base>..<commit>` or `git diff <base> <commit>`.
+Self-review is enough for a localized, low-risk change with clear effects
+and adequate tests. Substantial or uncertain changes call for one independent
+reviewer. High-risk changes, such as a data migration, call for two.
+Only new risks warrant another independent review after a fix.
 
-Review covers the whole change. After a correction, the agent reruns
-affected checks. Only new risks need another independent review.
+To inspect the branch in [Neovim](../nvim/README.md#git-review), use
+`Space gP` and select its target. To see the exact change covered by the
+tests, use `:Gitsigns diff <base>..<commit>` or `git diff <base> <commit>`.
 
 ## Publication
 
-“Is this ready?” and `/ship check` give a local assessment. A request for
-draft text stays in chat. Publication waits for the required reviews.
+`/ship check` assesses the local commits, tests and reviews. A draft
+description can be prepared without opening a pull or merge request.
 
-“Push this branch” previews the destination and commits. “Open a draft
-pull request” adds the full draft to the preview. After review, you can
-approve both together. With no arguments, `/ship` in OpenCode,
-`/ship-change` in Claude Code and `$ship-change` in Codex preview both.
+To publish the package search change, `/ship` previews the feature branch
+push and the draft pull request together. The preview includes the
+destination, branches, commits and full text. After review, one approval
+can cover both steps. If the push succeeds but the draft fails, work stops
+and a revised preview covers only the remaining step.
 
-You can also approve related changes together, such as a milestone and
-its issues. If anything changes or fails, the agent reports what went
-through and asks before proceeding. A tool prompt only grants access.
+For issues, the preview includes the title and public requirements.
+Private plans and notes stay local.
 
 ## Integration
 
-“Fast-forward local main to this branch” leaves the remote untouched.
-“Push main” previews a direct fast-forward to the reviewed local commit.
+Merging a reviewed request needs separate approval. The preview includes
+the merge commit, any requested update to local `main` and the branches
+selected for cleanup. Protected branches and projects that require merging
+through the hosting service need a manual merge.
 
-[Integration](skills/ship-change/references/integration.md) needs separate
-approval. The preview shows the branches, commits, checks and any cleanup
-you asked for. For example, “Merge this request and clean up” can cover
-the merge, updating local `main` and deleting the merged branches.
+A [local fast-forward](skills/ship-change/references/integration.md) updates
+only the local branch. Where the project permits direct pushes to `main`,
+the remote branch can then advance to the reviewed commit. Both operations
+require integration approval.
 
-Protected branches, host-only merges, force pushes, credential management,
-releases and deployments remain [manual](AGENTS.md#remote-actions).
+The [remote action policy](AGENTS.md#remote-actions) lists operations that
+remain manual, including force pushes, releases and deployments.
 
 ## Inspiration
 

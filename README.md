@@ -1,57 +1,66 @@
-# dotfiles
+# dotfiles-config
 
-Personal dotfiles for macOS and Linux, built around Bash, tmux and Neovim.
+A terminal-based development environment for macOS and Linux, built around
+Bash, [tmux](tmux/README.md) and [Neovim](nvim/README.md).
 
-Most of the configuration lives here. A change to `~/.bashrc`, for
-example, shows up in `git diff` because the file links to this checkout.
-Personal Git and SSH configuration, keys and credentials belong outside
-the checkout.
-
-## Components
-
-| Component | Features | Default location |
-|---|---|---|
-| Bash | History shared across terminals, current Git branch in the prompt, fzf search | [`~/.bash_profile`](bash/bash_profile), [`~/.bashrc`](bash/bashrc) |
-| [tmux](tmux/README.md) | Vim-style pane controls, system clipboard and a [three-pane workspace](tmux/README.md#development-layout) | [`~/.config/tmux/tmux.conf`](tmux/tmux.conf) |
-| [Neovim](nvim/README.md) | Project search, [language support](nvim/README.md#language-support), formatting and [Git review](nvim/README.md#git-review) | [`~/.config/nvim/`](nvim/) |
-| [Git](git/README.md) | SSH commit signing, [automatic email selection](git/README.md#commit-identity) and `git logline` | `~/.config/git/config` includes [`git/shared`](git/shared) |
-| [SSH](git/README.md#ssh-keys) | Host settings and local overrides | [`~/.ssh/config`](ssh/config) |
-| Formatting | Indentation by file type and separate C and C++ styles | [`~/.editorconfig`](.editorconfig), [`~/.clang-format`](.clang-format) |
-| [Coding agents](agents/README.md) (optional) | OpenCode, Claude Code and Codex share the same [development workflow](agents/WORKFLOW.md) | [Client settings](agents/README.md#configuration) |
+The default setup includes shared shell history, project-wide search,
+[code formatting](nvim/README.md#language-support), [Git review](nvim/README.md#git-review)
+and SSH commit signing.
 
 ## Setup
 
-Supported systems: Apple Silicon macOS, Debian 13+, Ubuntu 24.04+, Fedora
-and Arch Linux. Setup requires Git and, on macOS, Apple's developer tools
-(`xcode-select --install`). Neovim, tmux and the agents use the default
-`~/.config` directory.
+The installer supports macOS on Apple Silicon, Debian 13+, Ubuntu 24.04+,
+Fedora and Arch Linux. It requires Git and, on macOS, the Command Line Tools
+for Xcode (`xcode-select --install`).
 
-From your regular account, clone the repository outside `~/.config`:
+Setup creates symbolic links to the repository, so choose a permanent
+location for the clone. Keep it outside `~/.config`, the directory used
+for the tmux and Neovim links.
 
 ```sh
 git clone https://github.com/ztaous/dotfiles-config.git
 cd dotfiles-config
 ```
 
-Setup lists conflicts before replacing anything. Press Enter to cancel.
-Replacing a file or directory deletes it without a backup.
+Run setup from a regular user account. The installer lists any existing
+files and directories it would replace. **Replacement deletes them without
+a backup.** Press Enter at the prompt to cancel.
 
-| Command | Scope |
+| Command | Installation |
 |---|---|
-| `./run.sh` | Core: [development tools](scripts/install/packages.sh) and all components except coding agents |
-| `./run.sh agents` | Coding agents and their configuration |
-| `./run.sh workstation` | Core and agents, plus Docker and Compose, Bruno, DBeaver, [Hex](https://anoma.ly/hex/linux) and GitHub and GitLab tools where available |
-| `./run.sh packages` | Core packages only |
-| `./run.sh tmux nvim` | Only the tmux and Neovim links. `./run.sh --help` lists all targets |
+| `./run.sh` | [Development tools](scripts/install/packages.sh), Bash, tmux, Neovim, Git, SSH and formatting defaults |
+| `./run.sh workstation` | Default setup plus Docker with Compose, Bruno, DBeaver, [Hex](https://anoma.ly/hex/linux), [coding agents](agents/README.md#setup), `gh` and `glab` where available |
 
-On macOS, core setup changes the login shell to Homebrew Bash. A new
-Bash session picks up the settings. [SSH key registration](git/README.md#ssh-keys)
-is a separate step for each hosting service.
+On macOS, the default and workstation installations set Homebrew Bash as
+the login shell. On Arch, installing missing packages also upgrades the system.
 
-## Maintenance
+Open a new Bash session after setup. For GitHub and GitLab,
+[register the SSH key](git/README.md#ssh-keys) for authentication and signing.
 
-Most edits only need a reload (`Ctrl-b r` in tmux or `opencode reload`).
-To update a clean `main` checkout without overwriting ignored files:
+### Selective installation
+
+`./run.sh packages` installs just the development tools. To use existing
+tools, choose the configurations to link. For example, `./run.sh tmux nvim`
+sets up only tmux and Neovim. `./run.sh --help` lists all targets.
+
+## Customization
+
+- **Bash:** [`.bashrc`](bash/bashrc) sets the prompt, synchronizes history
+  and loads fzf key bindings. [`.bash_profile`](bash/bash_profile) loads it at login.
+- **tmux:** [`tmux.conf`](tmux/tmux.conf) defines pane controls and clipboard
+  bindings. Press `Ctrl-b r` to reload changes.
+- **Neovim:** Edit [general settings](nvim/lua/config/) or the individual
+  [plugin configurations](nvim/lua/plugins/).
+- **Formatting:** [`.editorconfig`](.editorconfig) sets indentation by file type.
+  [`.clang-format`](.clang-format) uses tabs for C and spaces for C++.
+- **Git and SSH:** See [commit identity](git/README.md#commit-identity) for
+  per-project email addresses and [personal host settings](git/README.md#existing-configuration)
+  for SSH overrides.
+
+## Updates
+
+For a default or workstation installation, run the following from a clean
+`main` branch:
 
 ```sh
 git fetch origin main &&
@@ -59,18 +68,28 @@ git merge --ff-only --no-overwrite-ignore FETCH_HEAD &&
 ./run.sh refresh
 ```
 
-`refresh` restores core links and any linked agent settings without installing
-packages. For a partial setup or new packages, rerun the original setup command.
+The merge stops if it would overwrite an ignored file. `refresh` restores
+the configuration links and reapplies settings without installing packages.
+For a selective installation or new packages, replace `./run.sh refresh`
+with the original setup command.
+
+### Testing changes
 
 `./run.sh check` tests [setup and editor behavior](scripts/checks/) in
-temporary homes and repositories. It requires Git, OpenSSH, Python 3, jq
-and Neovim. Codex rule checks run when Codex is installed.
+temporary home directories and repositories. It requires Git, OpenSSH,
+Python 3, jq and Neovim.
 
-### Recovery
+## Recovery
 
-The links work again if you restore the checkout at the same path.
-Personal settings and SSH keys need their own backups.
+Moving the repository breaks the configuration links. The simplest fix is
+to move it back. To keep the new location, update the references to the old
+directory before running setup again:
 
-If you move the checkout, use `git config --global --edit` to update the `git/shared` path.
-If `~/.ssh/config` is a broken link to the old checkout, remove that link.
-Then rerun your original setup command.
+1. Run `git config --global --edit` and look for an `[include]` entry
+   pointing to the old [`git/shared`](git/shared) file. Change that path
+   to the new one.
+2. Setup stops at a broken SSH link. Check its destination with
+   `readlink ~/.ssh/config`. Remove the broken link only if it points
+   to `ssh/config` in the old directory.
+
+Rerun the original setup command from the new directory to recreate the links.

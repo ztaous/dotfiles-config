@@ -1,18 +1,29 @@
 # Neovim
 
-Neovim uses `Space` as the leader key. The main groups are `Space f`
-for search, `Space c` for code actions and diagnostics, and `Space g`
-for Git.
+Press `Space` and pause to see the available shortcuts. `Space` is the
+leader key throughout this configuration, with `f` for search, `c` for
+code actions and diagnostics, and `g` for Git.
+
+## First launch
+
+The [default installation](../README.md#setup) supplies Neovim 0.12+,
+Tree-sitter CLI 0.26.1+ and the [development tools](../scripts/install/packages.sh).
+For an existing installation, `./run.sh nvim` links this directory to
+`~/.config/nvim` without installing dependencies. A Nerd Font provides
+the file icons.
+
+On first launch, Lazy (`Space l`) installs plugins, Mason (`Space m`)
+installs language tools and Tree-sitter installs parsers. Some language
+servers need a restart after installation. Check `:MasonLog` for installation
+errors and `:checkhealth vim.lsp` for server status.
 
 ## Navigation
 
-With a file open, `Space ff` and `Space fg` start [Telescope](lua/plugins/telescope.lua)
-at the [project root](lua/config/root.lua). The Git root takes priority
-over a nested `package.json` or `go.mod`. Without a project marker,
-the search starts in the file's directory.
-
-An unnamed buffer uses the current directory. The file explorer uses
-its own root.
+[Telescope](lua/plugins/telescope.lua) starts file and text searches at
+the [project root](lua/config/root.lua). The Git root takes precedence
+over a nested `package.json` or `go.mod`, so searches span the repository.
+Without a project marker, the search starts in the file's directory.
+An unnamed buffer uses the current directory and the explorer uses its own root.
 
 | Key | Action |
 |---|---|
@@ -23,13 +34,12 @@ its own root.
 | `Space fb` | Search open buffers |
 | `Space Ls` | Search file symbols |
 | `Space LS` | Search workspace symbols |
-| `Space bb` | Alternate buffer |
-| `Space bd` | Delete buffer |
-| `Space tn` | New tab |
-| `Space tc` | Close tab |
+| `Space bb` | Switch to the alternate buffer |
+| `Space bd` | Close the current buffer |
+| `Space tn` / `Space tc` | Open / close a tab |
 | `Esc Esc` | Leave terminal input mode |
 
-## Code
+## Editing
 
 | Key | Action |
 |---|---|
@@ -37,48 +47,52 @@ its own root.
 | `gri` | Go to implementation |
 | `grt` | Go to type definition |
 | `grr` | List references |
-| `Ctrl-o` / `Ctrl-i` | Go back / forward |
+| `Ctrl-o` / `Ctrl-i` | Jump back / forward |
 | `K` | Hover documentation |
 | `Space rn` | Rename symbol |
 | `Space ca` | Code actions |
 | `Space cd` | Show current diagnostic |
 | `Space cD` | List diagnostics |
 | `[d` / `]d` | Previous / next diagnostic |
-| `Ctrl-Space` | Trigger completion in insert mode |
-| `Ctrl-n` / `Ctrl-p` | Next / previous suggestion |
-| `Ctrl-y` | Accept suggestion |
 | `Space cf` | Format buffer |
+
+In insert mode, `Ctrl-Space` requests completions. Select a suggestion
+with `Ctrl-n` or `Ctrl-p` and accept it with `Ctrl-y`.
 
 ## Git review
 
-`Space gd` opens a diff beside the current file. `Space gD`, `Space gR`
-and `Space gP` open a review tab with a file list and two panes labelled
-**Before** and **After**.
+`Space gd` opens a diff beside the current file, with a three-way view
+during a merge conflict. The following shortcuts open a separate review tab:
 
-| Comparison | Changes shown |
+| Key | Changes shown |
 |---|---|
-| `Space gd` | Current file, with a three-way comparison during conflicts |
 | `Space gD` | Uncommitted changes since `HEAD` |
-| `Space gR` | Uncommitted changes and unpushed commits, including those inherited from another branch |
-| `Space gP` | Uncommitted changes and commits since the branch diverged from the selected target |
-| `:Gitsigns diff <base>..<commit>` | Two committed snapshots, excluding local edits |
+| `Space gR` | Unpushed commits and uncommitted changes |
+| `Space gP` | All changes since the branch diverged from the selected target, including local edits |
 
-`Space gP` remembers the last local or remote target selected for each
-branch. `Space gR` uses Git's local view of the remotes. If there is no
-pushed commit to compare against, it falls back to local `main` or
-`master`, then to uncommitted changes alone.
+For example, if a feature branch has two commits and only the first has
+been pushed, `Space gR` shows the second. `Space gP` against the parent
+branch shows both. To exclude local edits, compare two commits directly
+with `:Gitsigns diff <base>..<commit>`.
+
+`Space gR` uses Git's local view of the remotes and includes unpushed
+commits inherited from other branches. Without a pushed commit to compare
+against, it tries local `main` or `master`, then shows only uncommitted
+changes. `Space gP` remembers the last target selected for each branch.
 
 ### Review tab
+
+The file list sits beside two panes, with **Before** above **After**.
 
 | Key | Action |
 |---|---|
 | `Enter` or click | Preview a file from the list or toggle a directory |
 | `[f` / `]f` | Previous / next changed file |
-| `Space e` | Hide or show the changed-file list |
+| `Space e` | Hide or show the list |
 | `q` or `:q` | Close review tab |
 | `:close` | Close current pane |
 
-### File changes
+### Working with hunks
 
 | Key | Action |
 |---|---|
@@ -91,8 +105,8 @@ pushed commit to compare against, it falls back to local `main` or
 
 ## Language support
 
-[Language servers](lua/plugins/lsp.lua) provide navigation, diagnostics and
-completion. `Space cf` uses the [configured formatter](lua/plugins/format.lua)
+[Language servers](lua/plugins/lsp.lua) provide navigation, diagnostics
+and completion. `Space cf` uses the [configured formatter](lua/plugins/format.lua)
 and falls back to the language server when available.
 
 | Language | Language server | Formatter |
@@ -110,30 +124,18 @@ and falls back to the language server when available.
 | Shell | bashls with ShellCheck | shfmt |
 | Lua | lua-language-server | stylua |
 
-[Tree-sitter](lua/plugins/treesitter.lua) also highlights Dockerfiles, CMake,
-VHDL and assembly. Projects supply their own build tools, such as the Gradle wrapper.
+For SQL, set the dialect in the project's `.sqlfluff` file. For example,
+`dialect = postgres` under `[sqlfluff]` selects PostgreSQL.
 
-SQLFluff uses the dialect in the project’s `.sqlfluff` file, such as `dialect = postgres` under `[sqlfluff]`.
+[Tree-sitter](lua/plugins/treesitter.lua) also provides syntax highlighting
+for Dockerfiles, CMake, VHDL and assembly.
 
 ## Configuration
 
-| Key or command | Action |
-|---|---|
-| `Space l` | Open Lazy |
-| `Space m` | Open Mason |
-| `:MasonLog` | Check tool installation errors |
-| `:checkhealth vim.lsp` | Check language servers |
-| `:colorscheme gruvbox` | Switch themes and save the choice for the next start |
+[`init.lua`](init.lua) loads the [editor options](lua/config/options.lua)
+and [general keymaps](lua/config/keymaps.lua). Plugin-specific shortcuts
+live alongside their [plugin settings](lua/plugins/). The
+[lockfile](lazy-lock.json) pins plugin versions.
 
-[`init.lua`](init.lua) loads [editor settings](lua/config/) and
-[plugins](lua/plugins/). [lazy-lock.json](lazy-lock.json) pins plugin versions.
-
-## Setup
-
-[Core setup](../README.md#setup) supplies Neovim 0.12+, Tree-sitter CLI
-0.26.1+, Git, ripgrep, fd, a C compiler, Node.js with npm, Python with venv,
-Go, Rust and Java. A Nerd Font provides file icons.
-
-`./run.sh nvim` links the configuration to `~/.config/nvim` without installing
-packages. On first launch, Lazy installs plugins, Mason installs language tools
-and Tree-sitter installs parsers. Newly installed tools may need a Neovim restart.
+The default theme is `rose-pine-main`. Selecting another [theme](lua/plugins/colorscheme.lua)
+with `:colorscheme gruvbox`, for example, saves it for future sessions.
