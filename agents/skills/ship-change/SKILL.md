@@ -1,12 +1,11 @@
 ---
 name: ship-change
-description: Check readiness, publish a draft pull or merge request, manage issues, labels, milestones and reviews, or integrate a reviewed change and clean up branches. Preview writes for approval.
+description: Check readiness, push commits, open a draft, manage issues, labels, milestones and reviews, or integrate changes and clean up branches. Preview writes for approval.
 ---
 
 # Ship a change
 
-Choose the requested action. Ask only if the action or target is unclear.
-Never write before approval.
+Ask if the action or target is unclear. Get explicit approval before writing.
 
 - **Readiness or `check`:** check [local readiness](references/readiness.md).
   Return the verdict and stop.
@@ -18,17 +17,17 @@ Never write before approval.
   and [batch procedure](references/git-host.md#public-action-preview).
   Use the [issue format](../plan-change/references/issue.md) for issues.
   Skip branch publication checks.
-- **Integration and cleanup:** follow [integration](references/integration.md).
-  This requires its own approval, even after a draft was approved.
-- **Publication or no arguments:** preview a branch and draft as follows.
+- **Push the default branch, merge or clean up:** follow
+  [integration](references/integration.md) for separate approval.
+- **Feature branch or draft:** preview the requested push or draft below.
+  With no arguments, preview both.
 
 ## Branch and draft
 
 1. Check [readiness](references/readiness.md) against the remote target.
-   Stop on blockers. [Record the source and request](references/git-host.md#publication-checks).
-2. [Preview one batch](references/git-host.md#public-action-preview) with
-   both repositories and branches, the exact comparison, target tip,
-   [full draft](references/change-description.md) and related actions.
+   Stop on blockers. [Verify the source and request](references/git-host.md#publication-checks).
+2. [Preview](references/git-host.md#public-action-preview) the repositories,
+   branches, exact comparison, target tip and any [draft](references/change-description.md).
    Wait for human review and approval.
-3. [Recheck and publish](references/git-host.md#publish-the-draft).
-   Report the link and check status.
+3. [Recheck and publish](references/git-host.md#publish). Report the result
+   with the request link and check status where applicable.

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo 'Usage: agent-host-read host/owner/repo identity|labels|milestones|issues|threads PR|comments THREAD' >&2
+  echo 'Usage: agent-host-read host/owner/repo identity|labels|milestones|issues|threads PR|comments THREAD|branch NAME|rules NAME|checks SHA|statuses SHA' >&2
   exit 2
 }
 
@@ -19,6 +19,16 @@ esac
 if [[ $# == 3 ]]; then
   [[ "$host" == github.com ]] || usage
   case "$2" in
+    branch|rules)
+      [[ "$3" =~ ^[A-Za-z0-9_][A-Za-z0-9_./-]*$ ]] && git check-ref-format "refs/heads/$3" || usage
+      path="branches/${3//\//%2F}"
+      if [[ "$2" == rules ]]; then path="rules/$path"; fi
+      exec gh api --hostname github.com --method GET --paginate "repos/$repo/$path" ;;
+    checks|statuses)
+      [[ "$3" =~ ^[0-9a-f]{40}$ ]] || usage
+      path=$2
+      if [[ "$2" == checks ]]; then path=check-runs; fi
+      exec gh api --hostname github.com --method GET --paginate "repos/$repo/commits/$3/$path?per_page=100" ;;
     threads)
       [[ "$3" =~ ^[1-9][0-9]*$ ]] || usage
       exec gh api --hostname github.com graphql --paginate \

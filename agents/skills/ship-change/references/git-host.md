@@ -60,7 +60,7 @@ separately from the proposed edits:
    Include ID, repositories, branches, draft status, commit, title and body.
    Stop on a non-draft request.
 
-## Publish the draft
+## Publish
 
 Immediately before publication, repeat the [publication checks](#publication-checks)
 and fetch the target again. Stop if the target, source or request changed.
@@ -76,28 +76,29 @@ agent-push feature <remote> <url> <target> <target-tip> <source> <candidate> <ol
 ```
 
 For a fork, append the target repository's verified remote name and URL.
-Verify the remote commit at the push URL. Recheck the target tip and request
-snapshot before opening or updating a draft. Allow only the expected source
-commit change from the approved push. Stop on other changes.
-Never edit a ready, closed or unrelated request as a draft.
+Verify the remote commit at the push URL.
+
+If the preview included a draft, recheck the target tip and request before
+opening or updating it. Only the approved push may have changed the source
+commit. Stop on any other change or a ready, closed or unrelated request.
 
 ## Read
 
 Read all pages of relevant results, including thread comments. If data is
 missing or truncated, identify the gap and leave the assessment incomplete.
-Prefer the dedicated commands below. For github.com and gitlab.com, use
-`agent-host-read <host/owner/repo> labels`, `milestones` or `issues` for
-complete lists. Filter locally with `jq` (GitHub issues include pull requests).
-This installed helper accepts fixed operations only. Use a verified client
-for other hosts. Never grant blanket access to the general API commands.
+On github.com and gitlab.com, `agent-host-read <host/owner/repo>` takes
+`labels`, `milestones` or `issues`. Filter the results with `jq` (GitHub
+issues include pull requests). On GitHub, `branch <name>` and `rules <name>`
+show branch protections. `checks <sha>` and `statuses <sha>` cover hosted
+commits. Use a verified client for other hosts. Keep general API access restricted.
 
 | Operation | GitHub | GitLab |
 |---|---|---|
 | Default branch | `gh repo view <owner/repo> --json defaultBranchRef --jq .defaultBranchRef.name` | `glab repo view <group/project> -F json --jq .default_branch` |
 | Issue with comments | `gh issue view <n> --comments` | `glab issue view <n> --comments` |
-| Issue as data, with parent and sub-issues | `gh issue view <n> --json number,title,body,labels,comments,parent,subIssues,url` | `glab issue view <n> -F json` |
+| Issue as data | `gh issue view <n> --json number,title,body,labels,comments,url` (add `parent,subIssues` where supported) | `glab issue view <n> -F json` |
 | Requests for a branch | `gh pr list -R <repo> --head <branch> --state all --json number,url,state,isDraft,baseRefName,headRepository,headRepositoryOwner,headRefName,headRefOid,title,body` | `glab mr list -R <repo> --source-branch <branch> --all -F json` |
-| CI checks for a request | `gh pr checks <n> --json name,state,bucket,link` | `glab ci get --merge-request <n> -F json` |
+| CI checks for a request | `gh pr checks <n>` | `glab ci get --merge-request <n> -F json` |
 | Failed CI logs | `gh run view <run-id> --log-failed` (run ID from the check link) | `glab ci trace <job-id>` |
 | Review threads | `agent-host-read <host/owner/repo> threads <n>` | `glab mr note list <n> --state unresolved -F json` |
 

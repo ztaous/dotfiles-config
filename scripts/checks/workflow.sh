@@ -47,6 +47,36 @@ git clone -q --bare . "$host"
 git --git-dir="$host" symbolic-ref HEAD refs/heads/main
 git --git-dir="$host" update-ref -d refs/heads/fix/example
 git remote add test "$host"
+(
+  git clone -q --bare --single-branch -b main . "$work/personal.git"
+  git clone -q "$work/personal.git" "$work/personal"
+  cd "$work/personal"
+  git config user.name Test
+  git config user.email test@example.invalid
+  git fetch -q "$work/repo" refs/heads/fix/example
+  git merge -q --ff-only "$approved"
+  direct=(advance origin "$work/personal.git" main "$base" "$approved")
+  git switch -qc other
+  reject push "${direct[@]}"
+  git switch -q main
+  echo pending > pending
+  reject push "${direct[@]}"
+  rm pending
+  reject push advance origin "$work/personal.git" dev "$base" "$approved"
+  push "${direct[@]}"
+  [[ $(git rev-parse origin/main) == "$approved" ]]
+  [[ $(git ls-remote --heads origin) == "$approved"$'\trefs/heads/main' ]]
+  reject push "${direct[@]}"
+  mkdir design_plans
+  echo private > design_plans/example.md
+  git add -f design_plans/example.md
+  git commit -qm 'private plan'
+  reject push advance origin "$work/personal.git" main "$approved" "$(git rev-parse HEAD)"
+  git switch -qc alternative "$base"
+  git merge -q --squash "$approved"
+  git commit -qm 'same change'
+  reject push check "$(git rev-parse HEAD)" "$approved"
+)
 git remote add upstream https://user:secret@example.invalid/a/b
 if push check upstream >"$work/url" 2>&1 || grep -q secret "$work/url"; then fail 'unsafe remote URL'; fi
 git remote set-url upstream git@example.invalid:a/b.git

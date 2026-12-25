@@ -30,12 +30,13 @@ public_history() {
   [[ -z "$history" ]] || fail 'Private plans in outgoing history'
 }
 check_change() {
-  local candidate=$1 target_tip=$2 base
+  local candidate=$1 target_tip=$2 base tree
   [[ $(git rev-parse HEAD) == "$candidate" ]] || fail 'Candidate changed'
   base=$(git merge-base "$target_tip" "$candidate")
   [[ $(git rev-parse "$base^{tree}") != "$(git rev-parse "$candidate^{tree}")" ]] || fail 'Empty change'
   public_history "$target_tip" "$candidate"
-  git merge-tree --write-tree "$target_tip" "$candidate" >/dev/null || fail 'Merge conflicts'
+  tree=$(git merge-tree --write-tree "$target_tip" "$candidate") || fail 'Merge conflicts'
+  [[ "$tree" != "$(git rev-parse "$target_tip^{tree}")" ]] || fail 'Target already contains the change'
   printf 'Comparison: %s..%s\n' "$base" "$candidate"
 }
 
@@ -53,20 +54,27 @@ case "${1:-}" in
     exit ;;
   feature) [[ $# == 8 || $# == 10 ]] || fail 'Expected previous feature tip and optional upstream remote and URL' ;;
   merge) [[ $# == 8 ]] || fail 'Expected merge commit' ;;
-  advance|cleanup) [[ $# == 7 ]] || fail 'Expected remote, URL and two branch/tip pairs' ;;
+  advance) [[ $# == 6 || $# == 7 ]] || fail 'Expected remote URL default base [remote-source] tip' ;;
+  cleanup) [[ $# == 7 ]] || fail 'Expected remote, URL and two branch/tip pairs' ;;
   *) fail 'Expected check, feature, advance, merge or cleanup' ;;
 esac
 
-action=$1 remote=$2 url=$3 target=$4 base=$5 source=$6 tip=$7
+action=$1 remote=$2 url=$3 target=$4 base=$5 source=$6 tip=${7-}
 if [[ "$action" != feature ]]; then
   changes=$(git status --porcelain --untracked-files=normal)
   [[ -z "$changes" ]] || fail 'Integration requires a clean checkout'
 fi
-branch "$source"
 branch "$target"
 commit "$base"
+if [[ $# == 6 ]]; then
+  source= tip=$6
+  [[ $(git symbolic-ref -q HEAD) == "refs/heads/$target" && $(git rev-parse HEAD) == "$tip" ]] ||
+    fail 'Expected the approved local default branch and commit'
+else
+  branch "$source"
+  [[ "$target" != "$source" ]] || fail 'Identical branches'
+fi
 commit "$tip"
-[[ "$target" != "$source" ]] || fail 'Identical branches'
 actual=$(destination "$remote")
 [[ "$url" == "$actual" ]] || fail 'Remote changed'
 for key in push.pushOption "remote.$remote.mirror" "remote.$remote.receivepack"; do
@@ -99,12 +107,12 @@ if [[ -n "$new" && -n "$expected" ]]; then
   [[ "$expected" != "$new" ]] && git merge-base --is-ancestor "$expected" "$new" || fail 'Not a fast-forward'
   public_history "$expected" "$new"
 fi
-snapshot=$(network ls-remote --symref "$url" HEAD "refs/heads/$target" "refs/heads/$source")
+snapshot=$(network ls-remote --symref "$url" HEAD "refs/heads/$target" ${source:+"refs/heads/$source"})
 default=$(awk '$1=="ref:" && $3=="HEAD" {print $2}' <<< "$snapshot")
 remote_tip() { awk -v ref="refs/heads/$1" 'NF==2 && $2==ref {print $1}' <<< "$snapshot"; }
 [[ "$default" == refs/heads/?* && "$default" != "refs/heads/$source" &&
    ( "$action" == feature || "$default" == "refs/heads/$target" ) ]] || fail 'Unexpected default branch'
-[[ $(remote_tip "$source") == "$source_tip" ]] || fail 'Source changed'
+[[ -z "$source" || $(remote_tip "$source") == "$source_tip" ]] || fail 'Source changed'
 if [[ $# == 10 ]]; then
   upstream=$(destination "$9")
   [[ "$upstream" == "${10}" ]] || fail 'Upstream changed'

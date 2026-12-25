@@ -56,37 +56,29 @@ Only new risks need another independent review.
 ## Publication
 
 “Is this ready?” and `/ship check` give a local assessment. A request for
-draft text stays in chat. Missing required reviews block publication.
+draft text stays in chat. Publication waits for the required reviews.
 
-“Open a draft pull request” prepares the same preview as `/ship` in OpenCode,
-`/ship-change` in Claude Code or `$ship-change` in Codex. It shows the
-destination, commits and full draft. A single approval can cover the
-feature branch push and draft creation after review.
+“Push this branch” previews the destination and commits. “Open a draft
+pull request” adds the full draft to the preview. After review, you can
+approve both together. With no arguments, `/ship` in OpenCode,
+`/ship-change` in Claude Code and `$ship-change` in Codex preview both.
 
-“Create this milestone and its issues” gives one preview of the milestone,
-issue text and assignments. Approving the whole batch covers exactly those
-actions. If something changes or a write fails, work stops with a report
-of what succeeded and what remains. Changes to the proposal need approval.
-
-Routine reads use dedicated CLI commands and fixed queries. The clients
-can still prompt for general API calls, writes or sandbox access. A tool
-prompt controls execution and cannot grant publication approval.
+You can also approve related changes together, such as a milestone and
+its issues. If anything changes or fails, the agent reports what went
+through and asks before proceeding. A tool prompt only grants access.
 
 ## Integration
 
 “Fast-forward local main to this branch” leaves the remote untouched.
-The agent shows both commits and any requested cleanup before approval.
+“Push main” previews a direct fast-forward to the reviewed local commit.
 
-“Merge this request and clean up” starts a [separate check](skills/ship-change/references/integration.md)
-of the reviewed commits, required checks and branches. One integration
-approval can cover the merge, local synchronization and removal of the
-listed integrated branches. A changed branch stops the operation. Automated
-merges require permission to advance the default branch to an exact reviewed
-merge commit. Protected branches and host-only merges remain manual.
+[Integration](skills/ship-change/references/integration.md) needs separate
+approval. The preview shows the branches, commits, checks and any cleanup
+you asked for. For example, “Merge this request and clean up” can cover
+the merge, updating local `main` and deleting the merged branches.
 
-Fast-forwarding the default branch from another remote branch follows the
-same approval process where repository policy permits it. Force pushes,
-credential management, releases and deployments remain [manual](AGENTS.md#remote-actions).
+Protected branches, host-only merges, force pushes, credential management,
+releases and deployments remain [manual](AGENTS.md#remote-actions).
 
 ## Inspiration
 

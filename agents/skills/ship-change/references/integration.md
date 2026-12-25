@@ -16,23 +16,20 @@ Stop here without contacting a host.
 ## Remote approval
 
 1. Verify the [host](git-host.md), account, default branch and single push
-   destination. Require a clean checkout and the [branch guard](../../plan-change/references/workflow.md#branch-changes)
-   before local switches and merges. Fetch the exact branches and check
-   [readiness](readiness.md) for the source commit against the current target.
-   Use a temporary detached checkout of that commit if needed.
-   For cleanup alone, verify integration by ancestry instead of reviewing an
-   empty diff. Preserve private files and other worktrees.
-2. Check protections, required CI, review decisions, unresolved objections,
-   pending requests and automatic deletion or issue closure. Stop on unknown
-   state, pending or failed requirements, drafts, queues or bypasses. Never
-   substitute a direct push for a required pull or merge request.
-3. Show the repository, method, request if applicable, branches, both full
-   commits, checks, effects and each requested local or remote cleanup.
-   Ask for explicit integration approval after human review. Approval of a
-   publication batch never covers integration.
-4. Recheck immediately before each operation. Accept only the verified result
-   of the preceding step. On drift or failure follow the
-   [partial failure procedure](git-host.md#public-action-preview).
+   destination. Fetch the target and any remote source. Check [readiness](readiness.md)
+   for all outgoing commits against the fetched target. For cleanup alone,
+   verify ancestry. Keep the checkout clean and preserve private files and
+   other worktrees. Apply the [branch guard](../../plan-change/references/workflow.md#branch-changes)
+   before local switches and merges.
+2. [Check](git-host.md#read) branch protections, CI results, reviews, open
+   requests and automatic branch deletion or issue closure. Stop on
+   protected targets, unknown state, objections, unmet requirements, drafts
+   or queues. Respect any requirement for a pull or merge request.
+3. Show the repository, method, request if applicable, branches, full commit
+   IDs, checks, effects and requested local or remote cleanup. After human
+   review, get explicit approval for integration, separate from publication.
+4. Recheck each step against the preview and the verified results so far.
+   If anything changes or fails, [stop and report](git-host.md#public-action-preview).
 
 ## Merge a request
 
@@ -57,10 +54,11 @@ report the actual result and stop. Never close a request to simulate a merge.
 
 ## Advance or clean up branches
 
-For a same-repository fast-forward from an existing remote branch, use
-`agent-push advance <remote> <url> <default> <base> <source> <tip>`.
-Use the approved credential-free remote URL and full commit IDs. Only
-advance to a descendant. Verify both refs afterward.
+Use `agent-push advance <remote> <url> <default> <base> [<source>] <tip>`
+with the fetched default tip as `<base>` and its reviewed descendant as
+`<tip>`. For a direct push, apply any approved local fast-forward first
+and run from the clean default branch. Supply `<source>` only when merging
+from an existing remote branch. Verify the remote tips afterward.
 
 For requested cleanup, require an unprotected, non-default source with
 no open requests using it as source or target. Require its unchanged tip

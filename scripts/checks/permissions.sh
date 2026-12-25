@@ -219,6 +219,10 @@ STUB
   expect_read 'repos/a/b/milestones?per_page=100&state=all' "$repo" milestones
   expect_read 'pr=42' "$repo" threads 42
   expect_read 'id=PRRT_a-b' "$repo" comments PRRT_a-b
+  expect_read 'repos/a/b/branches/fix%2Fexample' "$repo" branch fix/example
+  expect_read 'repos/a/b/rules/branches/main' "$repo" rules main
+  expect_read "repos/a/b/commits/$commit/check-runs?per_page=100" "$repo" checks "$commit"
+  expect_read "repos/a/b/commits/$commit/statuses?per_page=100" "$repo" statuses "$commit"
   if agent-host-read github.com/a/other comments PRRT_a-b > "$HOME/output" 2>/dev/null ||
      [[ -s "$HOME/output" ]] || grep -q 'comments(' "$HOME/call"; then
     fail 'read another project’s thread'
@@ -227,6 +231,9 @@ STUB
   expect_read 'projects/a%2Fg%2Fb/milestones?per_page=100' gitlab.com/a/g/b milestones
   [[ $(agent-host-read gitlab.com/a/b identity) == tester ]] || fail 'GitLab identity'
   reject_read "$repo" issues -XDELETE
+  reject_read "$repo" rules 'main/../other'
+  reject_read "$repo" branch 'main?ref=other'
+  reject_read "$repo" checks HEAD
   reject_read "$repo" threads @file
   reject_read "$repo" comments 'id -f'
   reject_read "$repo" graphql mutation

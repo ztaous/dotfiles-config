@@ -23,10 +23,10 @@ directory with `mktemp -d .review.XXXXXXXX`. Save the complete output of
 Check the command succeeded. Include the relative path and line count in
 each brief. Reviewers can read the file in sections without shell access.
 
-For a requested working tree review, capture `git diff <base> --` with the
-same options to include staged and unstaged changes. For each in-scope
-untracked file, append `git diff --no-index -- /dev/null <path>` (exit 1
-means differences). Record HEAD and the patch hash with `git hash-object`.
+For local edits, capture and label staged (`git diff --cached <base> --`)
+and unstaged (`git diff --`) changes separately with the same options.
+For each untracked file in scope, append `git diff --no-index -- /dev/null <path>`
+(exit 1 means differences). Record HEAD and the patch hash with `git hash-object`.
 Repeat the capture after review. Discard stale results if either changed.
 Identify this comparison as local; publication requires a committed candidate.
 
