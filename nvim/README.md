@@ -121,6 +121,8 @@ SQLFluff uses the dialect in the project’s `.sqlfluff` file, such as `dialect 
 |---|---|
 | `Space l` | Open Lazy |
 | `Space m` | Open Mason |
+| `:MasonLog` | Check tool installation errors |
+| `:checkhealth vim.lsp` | Check language servers |
 | `:colorscheme gruvbox` | Switch themes and save the choice for the next start |
 
 [`init.lua`](init.lua) loads [editor settings](lua/config/) and

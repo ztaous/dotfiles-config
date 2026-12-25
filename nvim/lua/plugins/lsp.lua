@@ -15,6 +15,10 @@ return {
     "mason-org/mason.nvim",
     lazy = false,
     config = function()
+      local node = vim.fn.expand("~/.local/share/dotfiles/editor/node/bin")
+      if vim.fn.executable(node .. "/node") == 1 then
+        vim.env.PATH = node .. ":" .. vim.env.PATH
+      end
       require("mason").setup({ PATH = "prepend" })
 
       local registry = require("mason-registry")
@@ -29,8 +33,12 @@ return {
         "stylua",
       }
 
+      registry:on("package:install:failed", vim.schedule_wrap(function(package)
+        vim.notify("Could not install " .. package.name .. ". See :MasonLog", vim.log.levels.ERROR)
+      end))
       registry.refresh(function(success)
         if not success then
+          vim.notify("Could not refresh the tool registry. See :MasonLog", vim.log.levels.WARN)
           return
         end
 

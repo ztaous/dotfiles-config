@@ -11,6 +11,16 @@ editor_version_at_least() {
   (( major > 0 || minor > minimum_minor || (minor == minimum_minor && patch >= minimum_patch) ))
 }
 
+editor_node() {
+  local version
+  version=$("$1" --version 2>/dev/null) || return 1
+  [[ $version =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || return 1
+  local major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[3]}
+  # The Angular language server requires ^22.22.3, ^24.15.0 or >=26.
+  (( major >= 26 || (major == 24 && minor >= 15) ||
+     (major == 22 && (minor > 22 || (minor == 22 && patch >= 3))) ))
+}
+
 require_editor_versions() {
   editor_version_at_least nvim 12 0 || { echo "setup requires Neovim 0.12 or newer on PATH" >&2; return 1; }
   editor_version_at_least tree-sitter 26 1 || { echo "setup requires Tree-sitter CLI 0.26.1 or newer on PATH" >&2; return 1; }
@@ -18,11 +28,14 @@ require_editor_versions() {
 
 install_linux_editor_tools() (
   local editor_dir="$1" neovim_version=0.12.7 tree_sitter_version=0.26.11
-  local neovim_arch tree_sitter_arch neovim_checksum tree_sitter_checksum stage release
-  local editor_bin="$editor_dir/bin" native_path=":$PATH:" neovim_needed=false tree_sitter_needed=false used_release=
+  local neovim_arch arch neovim_checksum tree_sitter_checksum stage release
+  local node_version=24.24.0 node_checksum node_needed=false
+  local bin native_path=":$PATH:" neovim_needed=false tree_sitter_needed=false used_release=
 
-  while [[ "$native_path" == *":$editor_bin:"* ]]; do
-    native_path=${native_path/":$editor_bin:"/:}
+  for bin in "$editor_dir/bin" "$editor_dir/node/bin"; do
+    while [[ "$native_path" == *":$bin:"* ]]; do
+      native_path=${native_path/":$bin:"/:}
+    done
   done
   PATH=${native_path#:}
   export PATH=${PATH%:}
@@ -37,19 +50,27 @@ install_linux_editor_tools() (
     tree_sitter_needed=true
   fi
 
-  if [ "$neovim_needed" = true ] || [ "$tree_sitter_needed" = true ]; then
+  if editor_node node && command -v npm >/dev/null; then
+    if [ -L "$editor_dir/node" ]; then rm "$editor_dir/node"; fi
+  else
+    node_needed=true
+  fi
+
+  if $neovim_needed || $tree_sitter_needed || $node_needed; then
     case "$(uname -m)" in
       x86_64)
-        neovim_arch=x86_64; tree_sitter_arch=x64
+        neovim_arch=x86_64; arch=x64
         neovim_checksum=bb488a65a18b75c4bf35f128ac91b962eab845ba0e89685f33609b70f6090a12
         tree_sitter_checksum=8dac3c89bb632eece700ea7a261ad963b251f2228c4aef3b58458ebea8dbe4eb
+        node_checksum=dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937
         ;;
       aarch64)
-        neovim_arch=arm64; tree_sitter_arch=arm64
+        neovim_arch=arm64; arch=arm64
         neovim_checksum=30a7b798b35426f6d3197c6b780f6f3860125c14f8cc12d10df1d43e60aee4eb
         tree_sitter_checksum=e47dd59bf2f21ad7c15771546a724464ee3c008a60fbb61c6860bd19a44b3060
+        node_checksum=b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8
         ;;
-      *) echo "install compatible Neovim and Tree-sitter CLI packages for $(uname -m)" >&2; return 1 ;;
+      *) echo "Install compatible Neovim, Tree-sitter CLI and Node.js packages for $(uname -m)" >&2; return 1 ;;
     esac
 
     mkdir -p "$editor_dir/bin"
@@ -57,7 +78,22 @@ install_linux_editor_tools() (
     trap 'rm -rf -- "$stage"' EXIT
   fi
 
-  if [ "$neovim_needed" = true ]; then
+  if $node_needed; then
+    local archive="node-v$node_version-linux-$arch"
+    release="$editor_dir/node-$node_version"
+    if ! editor_node "$release/bin/node" || [ ! -x "$release/bin/npm" ]; then
+      echo "  Installing Node.js $node_version for Neovim"
+      download_verified "https://nodejs.org/dist/v$node_version/$archive.tar.gz" "$node_checksum" "$stage/node.tar.gz"
+      tar -xzf "$stage/node.tar.gz" -C "$stage"
+      editor_node "$stage/$archive/bin/node"
+      test -x "$stage/$archive/bin/npm"
+      rm -rf -- "$release"
+      mv -T "$stage/$archive" "$release"
+    fi
+    ln -sfnT "$release" "$editor_dir/node"
+  fi
+
+  if $neovim_needed; then
     release="$editor_dir/neovim-$neovim_version"
     if [ ! -d "$release/share/nvim/runtime" ] || ! editor_version_at_least "$release/bin/nvim" 12 0; then
       echo "  Installing Neovim $neovim_version"
@@ -74,10 +110,10 @@ install_linux_editor_tools() (
     used_release="$release"
   fi
 
-  if [ "$tree_sitter_needed" = true ] &&
+  if $tree_sitter_needed &&
     ! [[ "$("$editor_dir/bin/tree-sitter" --version 2>/dev/null)" == "tree-sitter $tree_sitter_version"* ]]; then
     echo "  Installing Tree-sitter CLI $tree_sitter_version"
-    download_verified "https://github.com/tree-sitter/tree-sitter/releases/download/v$tree_sitter_version/tree-sitter-linux-$tree_sitter_arch.gz" \
+    download_verified "https://github.com/tree-sitter/tree-sitter/releases/download/v$tree_sitter_version/tree-sitter-linux-$arch.gz" \
       "$tree_sitter_checksum" "$stage/tree-sitter.gz"
     gzip -dc "$stage/tree-sitter.gz" > "$stage/tree-sitter"
     chmod 755 "$stage/tree-sitter"
@@ -85,8 +121,9 @@ install_linux_editor_tools() (
     mv -Tf "$stage/tree-sitter" "$editor_dir/bin/tree-sitter"
   fi
 
-  for release in "$editor_dir"/neovim-*; do
-    if [[ "${release##*/}" =~ ^neovim-[0-9]+\.[0-9]+\.[0-9]+$ ]] && [ "$release" != "$used_release" ]; then
+  for release in "$editor_dir"/{neovim,node}-*; do
+    if [[ "${release##*/}" =~ ^(neovim|node)-[0-9]+\.[0-9]+\.[0-9]+$ &&
+          $release != "$used_release" && ! $release -ef "$editor_dir/node" ]]; then
       rm -rf -- "$release"
     fi
   done
@@ -156,7 +193,12 @@ if [ "$(uname)" = "Darwin" ]; then
   jq --version >/dev/null 2>&1 || packages+=(jq)
   missing=()
   for package in "${packages[@]}"; do
-    brew list --versions "$package" >/dev/null 2>&1 || missing+=("$package")
+    case "$package" in
+      neovim) editor_version_at_least nvim 12 0 || missing+=("$package") ;;
+      tree-sitter-cli) editor_version_at_least tree-sitter 26 1 || missing+=("$package") ;;
+      node) editor_node node || missing+=("$package") ;;
+      *) brew list --versions "$package" >/dev/null 2>&1 || missing+=("$package") ;;
+    esac
   done
   if [ "${#missing[@]}" -gt 0 ]; then
     echo "  Installing core packages"
@@ -168,6 +210,7 @@ if [ "$(uname)" = "Darwin" ]; then
   fi
 
   require_editor_versions
+  editor_node node || { echo 'Update Node.js for the language servers with brew upgrade node.' >&2; exit 1; }
   java_25 /opt/homebrew/opt/openjdk@25
   exit 0
 fi
