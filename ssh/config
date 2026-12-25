@@ -1,0 +1,9 @@
+IgnoreUnknown UseKeychain
+Include ~/.ssh/config.local
+
+Host github.com gitlab.com
+    User git
+    IdentityFile ~/.ssh/id_ed25519_git
+    IdentitiesOnly yes
+    AddKeysToAgent yes
+    UseKeychain yes
