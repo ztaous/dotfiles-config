@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  echo 'Usage: agent-host-read host/owner/repo identity|labels|milestones|issues|threads PR|comments THREAD' >&2
+  exit 2
+}
+
+[[ $# == 2 || $# == 3 ]] || usage
+host=${1%%/*}
+repo=${1#*/}
+[[ "$repo" =~ ^[a-zA-Z0-9_.-]+(/[a-zA-Z0-9_.-]+)+$ && ! "$repo" =~ (^|/)\.\.?(/|$) ]] || usage
+case "$host" in
+  github.com) [[ "${repo#*/}" != */* ]] || usage ;;
+  gitlab.com) ;;
+  *) usage ;;
+esac
+
+if [[ $# == 3 ]]; then
+  [[ "$host" == github.com ]] || usage
+  case "$2" in
+    threads)
+      [[ "$3" =~ ^[1-9][0-9]*$ ]] || usage
+      exec gh api --hostname github.com graphql --paginate \
+        -f owner="${repo%%/*}" -f repo="${repo#*/}" -F pr="$3" -f query='
+        query($owner:String!,$repo:String!,$pr:Int!,$endCursor:String) {
+          repository(owner:$owner,name:$repo) { pullRequest(number:$pr) {
+            reviewThreads(first:100,after:$endCursor) {
+              pageInfo { hasNextPage endCursor }
+              nodes { id isResolved path line comments(first:50) {
+                totalCount nodes { id author { login } body url }
+              } }
+            }
+          } }
+        }' ;;
+    comments)
+      [[ "$3" =~ ^[a-zA-Z0-9_=-]+$ ]] || usage
+      gh api --hostname github.com graphql -f id="$3" -f query='
+        query($id:ID!) {
+          node(id:$id) { ... on PullRequestReviewThread { repository { nameWithOwner } } }
+        }' | jq -e --arg repo "$repo" '(.errors == null) and
+          (.data.node.repository.nameWithOwner | ascii_downcase) == ($repo | ascii_downcase)' >/dev/null ||
+        { echo 'Cannot verify thread ownership' >&2; exit 1; }
+      gh api --hostname github.com graphql --paginate -f id="$3" -f query='
+        query($id:ID!,$endCursor:String) {
+          node(id:$id) { ... on PullRequestReviewThread {
+            repository { nameWithOwner }
+            comments(first:100,after:$endCursor) {
+              pageInfo { hasNextPage endCursor }
+              nodes { id author { login } body url }
+            }
+          } }
+        }' | jq -e --arg repo "$repo" 'if .errors == null and
+          (.data.node.repository.nameWithOwner | ascii_downcase) == ($repo | ascii_downcase)
+          then .data.node.comments else error("Cannot verify thread ownership") end'
+      exit ;;
+    *) usage ;;
+  esac
+fi
+
+case "$2" in
+  identity)
+    if [[ "$host" == github.com ]]; then
+      exec gh api --hostname github.com --method GET user --jq .login
+    fi
+    glab api --hostname gitlab.com --method GET user | jq -er .username
+    exit ;;
+  labels|milestones|issues) ;;
+  *) usage ;;
+esac
+
+if [[ "$host" == github.com ]]; then
+  query='per_page=100'
+  [[ "$2" == labels ]] || query+='&state=all'
+  exec gh api --hostname github.com --method GET --paginate "repos/$repo/$2?$query"
+fi
+exec glab api --hostname gitlab.com --method GET --paginate "projects/${repo//\//%2F}/$2?per_page=100"

@@ -83,22 +83,38 @@ done
 [[ -f "$opencode_local" && ! -L "$opencode_local" ]] || fail 'missing local OpenCode settings'
 [[ "$HOME/.codex/rules/dotfiles.rules" -ef "$root/agents/codex/rules/dotfiles.rules" ]] || fail 'missing Codex rules'
 
-push='git push --no-follow-tags --recurse-submodules=no origin'
 commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 clients="opencode claude"
 if command -v codex >/dev/null; then
   mkdir "$work/codex"
   clients+=" codex"
-  check ask "$push $commit:refs/heads/main" codex
 else
   echo 'Skipped Codex rules: codex is not installed'
 fi
 check default 'git status'
+check allow 'agent-host-read github.com/a/b identity'
+check allow 'agent-host-read github.com/a/b issues'
+check allow 'agent-host-read github.com/a/b labels'
+check allow 'agent-host-read github.com/a/b milestones'
+check allow 'agent-host-read github.com/a/b threads 42'
+check allow 'agent-host-read gitlab.com/a/group/b labels'
+check allow 'gh label list -R github.com/a/b --json name'
+check allow 'gh issue list -R github.com/a/b --state all --json number,title'
+check allow 'gh pr list -R github.com/a/b --head fix/example --state all'
+check allow 'gh pr checks 42 -R github.com/a/b --json name,state'
+check allow 'gh run view 123 -R github.com/a/b --log-failed'
+check allow 'glab label list -R gitlab.com/a/b'
 check allow 'gh pr view 1'
 check allow 'glab mr note list 1'
 check allow 'gh repo view a/b --json defaultBranchRef'
 check allow 'glab repo view a/b -F json'
 check ask 'gh api graphql -f query=read'
+check ask 'gh api graphql -f query=mutation'
+check ask 'gh api repos/a/b'
+check ask "gh api repos/a/b '-XDELETE'"
+check ask 'gh api --hostname github.com repos/a/b/issues -f title=test'
+check ask 'gh label create maintenance'
+check ask 'glab label create maintenance'
 check ask 'gh issue edit 1 -F body'
 check ask 'glab issue update 1 --description-file body'
 check ask 'gh pr create --draft -t x'
@@ -107,41 +123,107 @@ check ask 'glab mr comment 1 -m x'
 check ask 'gh pr ready 1'
 check ask 'ssh host uname'
 check ask 'scp a host:b'
-check ask 'git push origin feat/x'
-check ask "$push $commit:refs/heads/fix/example"
+check allow "agent-push check $commit $commit"
+check allow 'agent-push check origin'
+check deny 'git -C . push'
+check deny 'git -C . push --force origin main'
+check deny 'git -C . tag v1'
+check deny 'git push origin feat/x'
 check deny 'git push origin main'
-check deny "$push trunk"
+check deny 'git push --no-follow-tags --recurse-submodules=no origin HEAD:refs/heads/main'
+check deny 'git push origin --delete dev'
 check deny 'git push --force origin feat/x'
 check deny 'git push --follow-tags'
 check deny 'git tag v1'
 check deny 'git commit --no-verify -m x'
 check deny 'gh pr merge 1'
 check deny 'glab mr accept 1'
+check deny 'gh pr merge 1 --admin'
+check deny 'glab mr merge 1 --skip-ci'
+for mode in feature merge advance cleanup; do
+  check ask "agent-push $mode origin git@github.com:a/b.git main $commit dev $commit"
+done
+check deny 'gh pr close 1'
+check deny 'glab issue close 1'
+check deny 'git push --delete origin dev'
 check deny 'gh release new v1'
 check deny 'glab project delete x'
 check deny 'timeout 9 ssh host uname'
 
 clients="opencode claude"
-check ask 'git push'
-check ask 'git push -u origin fix/x --dry-run'
-check ask "$push \"$commit:refs/heads/fix/example\""
-check deny "$push $commit:refs/heads/main"
-check deny "$push \"$commit:refs/heads/main\""
-check deny "$push '$commit:refs/heads/master'"
-check deny "$push \"$commit:refs/heads/trunk\""
-check deny 'git push origin HEAD:trunk'
-check deny 'git push origin HEAD:refs/tags/v1'
-check deny 'git push origin fix/x --force'
-check deny 'git push origin +fix/x'
-check deny 'git push origin :fix/x'
-check deny 'git -C . tag v1'
-check ask 'git -C . push --force origin main' opencode
+check allow 'gh auth status --hostname github.com'
+check allow 'glab auth status --hostname gitlab.com'
+check allow 'gh api user --jq .login' opencode
+check allow 'gh api --hostname github.com user --jq .login' opencode
+check ask 'gh api --hostname github.com user --jq .login -X PATCH' opencode
+check ask 'gh api user --jq .login --method POST'
+check ask 'gh auth status --hostname github.com --show-token' opencode
+check deny 'git push'
 check deny "ssh host 'git -C x push origin main'" opencode
-check allow 'gh api repos/a/b' opencode
-check ask "gh api repos/a/b '-XDELETE'" opencode
 check ask '/srv/other/*' opencode external_directory
 check allow '/tmp/opencode/x/*' opencode external_directory
 check allow "$HOME/.agents/skills/build-change/*" opencode external_directory
+
+for tool in agent-host-read agent-push; do
+  [[ "$HOME/.local/bin/$tool" -ef "$root/agents/skills/ship-change/scripts/$tool" ]] || fail "missing $tool"
+done
+(
+  export PATH="$HOME/.local/bin:$PATH"
+  cat > "$HOME/.local/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$@" > "$HOME/call"
+if grep -Fq 'node(id:' "$HOME/call"; then
+  echo '{"data":{"node":{"repository":{"nameWithOwner":"a/b"},"comments":{"nodes":[]}}}}'
+else
+  echo '{"username":"tester"}'
+fi
+STUB
+  chmod +x "$HOME/.local/bin/gh"
+  ln -s gh "$HOME/.local/bin/glab"
+  expect_read() {
+    local expected=$1
+    shift
+    agent-host-read "$@" >/dev/null
+    grep -Fxq -- "$expected" "$HOME/call" || fail "wrong request: $*"
+    grep -Fxq -- --hostname "$HOME/call"
+    grep -Fxq -- "${1%%/*}" "$HOME/call"
+    case "$2" in
+      threads|comments)
+        grep -Fxq graphql "$HOME/call"
+        grep -q '^[[:space:]]*query(' "$HOME/call"
+        if grep -q mutation "$HOME/call"; then fail 'unexpected mutation'; fi ;;
+      *) grep -Fxq GET "$HOME/call" ;;
+    esac
+    [[ "$2" == identity ]] || grep -Fxq -- --paginate "$HOME/call"
+  }
+  reject_read() {
+    rm -f "$HOME/call"
+    if agent-host-read "$@" >/dev/null 2>&1 || [[ -e "$HOME/call" ]]; then fail "unsafe read: $*"; fi
+  }
+  repo=github.com/a/b
+  expect_read .login "$repo" identity
+  expect_read 'repos/a/b/issues?per_page=100&state=all' "$repo" issues
+  expect_read 'repos/a/b/labels?per_page=100' "$repo" labels
+  expect_read 'repos/a/b/milestones?per_page=100&state=all' "$repo" milestones
+  expect_read 'pr=42' "$repo" threads 42
+  expect_read 'id=PRRT_a-b' "$repo" comments PRRT_a-b
+  if agent-host-read github.com/a/other comments PRRT_a-b > "$HOME/output" 2>/dev/null ||
+     [[ -s "$HOME/output" ]] || grep -q 'comments(' "$HOME/call"; then
+    fail 'read another project’s thread'
+  fi
+  expect_read 'repos/a/.github/labels?per_page=100' github.com/a/.github labels
+  expect_read 'projects/a%2Fg%2Fb/milestones?per_page=100' gitlab.com/a/g/b milestones
+  [[ $(agent-host-read gitlab.com/a/b identity) == tester ]] || fail 'GitLab identity'
+  reject_read "$repo" issues -XDELETE
+  reject_read "$repo" threads @file
+  reject_read "$repo" comments 'id -f'
+  reject_read "$repo" graphql mutation
+  reject_read "$repo" '../issues'
+  reject_read github.com/a/.. labels
+  reject_read gitlab.com/a/./b labels
+  reject_read github.com.example/a/b labels
+  reject_read gitlab.com/a/b threads 42
+)
 
 new_home existing
 echo '{"model":"kept"}' > "$opencode_local"

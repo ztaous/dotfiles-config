@@ -65,6 +65,8 @@ link_agents() {
   link agents/AGENTS.md .codex/AGENTS.md
   link agents/AGENTS.md .claude/CLAUDE.md
   link agents/AGENTS.md .config/opencode/AGENTS.md
+  link agents/skills/ship-change/scripts/agent-host-read .local/bin/agent-host-read
+  link agents/skills/ship-change/scripts/agent-push .local/bin/agent-push
   for src in "$DOTFILES/$commands"/*.md; do
     link "$commands/${src##*/}" "$destination/${src##*/}"
   done

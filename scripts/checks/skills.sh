@@ -43,10 +43,11 @@ check_command build build-change build
 check_command test test-change build
 check_command review review-change plan
 check_command ship ship-change build
-frontmatter "$root/skills/ship-change/SKILL.md" | grep -qx 'disable-model-invocation: true' ||
-  fail "$root/skills/ship-change/SKILL.md" "publication must be explicit"
-grep -qx '  allow_implicit_invocation: false' "$root/skills/ship-change/agents/openai.yaml" ||
-  fail "$root/skills/ship-change/agents/openai.yaml" "publication must be explicit"
+ship="$root/skills/ship-change"
+if frontmatter "$ship/SKILL.md" | grep -Eq 'disable-model-invocation: true|opencode/autoinvoke: false' ||
+  { [[ -f "$ship/agents/openai.yaml" ]] && grep -q 'allow_implicit_invocation: false' "$ship/agents/openai.yaml"; }; then
+  fail "$ship" "plain publication requests must reach the preview"
+fi
 check_links "$root/README.md"
 check_links "$root/WORKFLOW.md"
 

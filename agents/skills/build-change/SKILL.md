@@ -1,6 +1,6 @@
 ---
 name: build-change
-description: Implement a requested outcome, fix a bug, resume authorized work or address review feedback. Stop at local delivery.
+description: Implement a requested outcome, fix a bug, resume authorized work or address review feedback. Deliver locally by default.
 ---
 
 # Build a change
@@ -67,4 +67,6 @@ When all tasks, checks and required reviews pass, record the final commit
 and results and archive any plan privately without overwriting another.
 Report the branch, target, exact comparison, checks, review and gaps.
 If work is split across checkouts, identify the build checkout and plan path.
-For partial work, state what remains. Stop for human review. Never publish.
+For partial work, state what remains. If publication or integration was
+also requested, pass the comparison and results to [ship-change](../ship-change/SKILL.md)
+for a preview only. Otherwise stop for human review.

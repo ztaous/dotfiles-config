@@ -17,7 +17,7 @@ Remove temporary files and worktrees you create.
 - `build-change`: implement, fix or resume. A clear fix starts here. The request authorizes scoped edits and local commits. Deliver locally by default.
 - `test-change`: verify behavior.
 - `review-change`: assess a diff.
-- For readiness or draft text, follow `ship-change/references/readiness.md` and stop before writes. Publication requires explicit `ship-change` invocation and separate preview approval.
+- `ship-change`: check readiness, draft text or preview tracker, publication and integration actions. Readiness and text alone stop before writes.
 
 ## Engineering
 
@@ -31,12 +31,15 @@ Remove temporary files and worktrees you create.
 
 | Level | Actions | Rule |
 |---|---|---|
-| Read | View issues, pull or merge requests, review threads, and CI | Automatic |
-| Own branch | Push the change's feature branch without force; create or update its draft request | Ask once, showing the draft and commit |
-| Visible | Create or edit issues (including checkboxes), comment, reply to or resolve threads, mark a request ready | Ask each time, naming the target and action |
-| User only | Merge, tag, release, deploy, force push, push to the default branch, delete a remote branch, close an issue or request | Never |
+| Read | Inspect the current repository, account name, branches, tracker, reviews and CI | Automatic |
+| Public | Push a feature branch without force, create or update its draft request, mark ready, create or edit issues, labels or milestones, comment, reply or resolve threads | One explicit approval per exact preview, including a requested batch |
+| Integration | Merge a reviewed request, fast-forward the default branch, clean up integrated branches | Separate explicit approval of the verified targets and method, including any cleanup |
+| User only | Force pushes, destructive rewrites, other remote deletions, directly closing issues or requests, credentials, tags, releases and deployments | Never |
 
-Use `ship-change/references/git-host.md`. Tool confirmations, review and plan approval never authorize remote writes.
+Follow `ship-change/references/git-host.md`. Use `agent-push` for all
+pushes. Verify each approved action. Stop on changed inputs or failure.
+Tool confirmations, review and plan approval never authorize remote writes.
+Unlisted writes stay manual.
 
 ## Git and checks
 

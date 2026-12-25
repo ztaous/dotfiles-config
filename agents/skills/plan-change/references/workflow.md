@@ -33,6 +33,10 @@ with full commit IDs:
   moved, stop and show the revised proposal for approval.
 - Before switching or merging, check the incoming local branch against
   its verified current tip, including when resuming planned work.
+- For a fetched commit without an incoming local branch, verify its full
+  ID against the expected remote tip and run
+  `bash "<plan-change>/scripts/workflow.sh" guard-commit <id>`.
+  Merge only that exact commit.
 
 The helper checks `design_plans/`. Check other private paths directly
 against the incoming tree, including case differences. Stop on a collision

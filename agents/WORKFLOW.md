@@ -58,15 +58,35 @@ Only new risks need another independent review.
 “Is this ready?” and `/ship check` give a local assessment. A request for
 draft text stays in chat. Missing required reviews block publication.
 
-Only `/ship` in OpenCode, `/ship-change` in Claude Code or `$ship-change`
-in Codex can start publication. The preview shows the destination, commit
-and draft. Approval covers the feature branch push and the draft creation
-or update shown there. Material changes require a new preview and approval.
+“Open a draft pull request” prepares the same preview as `/ship` in OpenCode,
+`/ship-change` in Claude Code or `$ship-change` in Codex. It shows the
+destination, commits and full draft. A single approval can cover the
+feature branch push and draft creation after review.
 
-Review feedback can lead to local fixes and draft replies. Each public
-action needs separate approval, including replies, thread resolution,
-issue updates and marking a draft ready. [Merging and pushing to the
-default branch](AGENTS.md#remote-actions) remain manual.
+“Create this milestone and its issues” gives one preview of the milestone,
+issue text and assignments. Approving the whole batch covers exactly those
+actions. If something changes or a write fails, work stops with a report
+of what succeeded and what remains. Changes to the proposal need approval.
+
+Routine reads use dedicated CLI commands and fixed queries. The clients
+can still prompt for general API calls, writes or sandbox access. A tool
+prompt controls execution and cannot grant publication approval.
+
+## Integration
+
+“Fast-forward local main to this branch” leaves the remote untouched.
+The agent shows both commits and any requested cleanup before approval.
+
+“Merge this request and clean up” starts a [separate check](skills/ship-change/references/integration.md)
+of the reviewed commits, required checks and branches. One integration
+approval can cover the merge, local synchronization and removal of the
+listed integrated branches. A changed branch stops the operation. Automated
+merges require permission to advance the default branch to an exact reviewed
+merge commit. Protected branches and host-only merges remain manual.
+
+Fast-forwarding the default branch from another remote branch follows the
+same approval process where repository policy permits it. Force pushes,
+credential management, releases and deployments remain [manual](AGENTS.md#remote-actions).
 
 ## Inspiration
 

@@ -6,7 +6,7 @@ contribute to one issue. Use the project's template when it has one.
 - Reuse a matching issue. Summarize the agreed public requirements, keeping stable IDs. Leave private context, design, tasks and status in the plan.
 - Write it as an ordinary issue for its readers. Do not mention agents, skills, or the plan file.
 - Use unticked checkboxes for new requirements. Preserve existing text, IDs, checked items and requirements outside this change.
-- For draft-only requests return text in chat. Before each creation or edit, including ticking verified items, show the repository, issue or proposed title and exact change. Wait for separate approval. Recheck the issue before applying edits.
+- Return draft-only requests in chat. For creation or edits, including ticking verified items, follow the [public action preview](../../ship-change/references/git-host.md#public-action-preview). Include each issue's repository, title or number and exact changes.
 
 ## Feature
 

@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fail() { echo "$*" >&2; exit 1; }
+destination() {
+  local remote=$1 url
+  [[ "$remote" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]] || fail 'Invalid remote'
+  if git config --get-regexp '^(url\..*\.(push)?insteadof|http\..*\.followredirects)$' >/dev/null; then
+    fail 'Unsupported URL rewrites or per-URL redirect settings'
+  elif [[ $? != 1 ]]; then fail 'Cannot verify URL settings'; fi
+  url=$(git remote get-url --all "$remote")
+  [[ "$url" == "$(git remote get-url --push --all "$remote")" && "$url" != *$'\n'* ]] ||
+    fail 'Remote destination changed or ambiguous'
+  [[ "$url" == /* || "$url" =~ ^((https://|ssh://git@)[A-Za-z0-9_.-]+(:[0-9]+)?/|git@[A-Za-z0-9_.-]+:)[A-Za-z0-9_./-]+$ ]] ||
+    fail 'Expected a credential-free HTTPS, SSH or local repository'
+  printf '%s\n' "$url"
+}
+network() { git -c http.followRedirects=false "$@"; }
+commit() {
+  [[ "$1" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ && $(git rev-parse --verify "$1^{commit}") == "$1" ]] ||
+    fail 'Expected a full commit ID'
+}
+branch() {
+  [[ "$1" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_./-]*$ && "$1" != HEAD ]] &&
+    git check-ref-format "refs/heads/$1" || fail 'Invalid branch'
+}
+public_history() {
+  local history
+  history=$(git rev-list --full-history -1 "$1..$2" -- ':(top,icase)design_plans')
+  [[ -z "$history" ]] || fail 'Private plans in outgoing history'
+}
+check_change() {
+  local candidate=$1 target_tip=$2 base
+  [[ $(git rev-parse HEAD) == "$candidate" ]] || fail 'Candidate changed'
+  base=$(git merge-base "$target_tip" "$candidate")
+  [[ $(git rev-parse "$base^{tree}") != "$(git rev-parse "$candidate^{tree}")" ]] || fail 'Empty change'
+  public_history "$target_tip" "$candidate"
+  git merge-tree --write-tree "$target_tip" "$candidate" >/dev/null || fail 'Merge conflicts'
+  printf 'Comparison: %s..%s\n' "$base" "$candidate"
+}
+
+if [[ $# == 2 && $1 == check ]]; then destination "$2"; exit; fi
+export GIT_NO_REPLACE_OBJECTS=1
+replacements=$(git replace -l)
+[[ -z "$replacements" && ! -s $(git rev-parse --git-path info/grafts) &&
+   $(git rev-parse --is-shallow-repository) == false ]] || fail 'Require complete, unmodified history'
+case "${1:-}" in
+  check)
+    [[ $# == 3 ]] || fail 'Usage: agent-push check remote | check candidate target-tip'
+    commit "$2"
+    commit "$3"
+    check_change "$2" "$3"
+    exit ;;
+  feature) [[ $# == 8 || $# == 10 ]] || fail 'Expected previous feature tip and optional upstream remote and URL' ;;
+  merge) [[ $# == 8 ]] || fail 'Expected merge commit' ;;
+  advance|cleanup) [[ $# == 7 ]] || fail 'Expected remote, URL and two branch/tip pairs' ;;
+  *) fail 'Expected check, feature, advance, merge or cleanup' ;;
+esac
+
+action=$1 remote=$2 url=$3 target=$4 base=$5 source=$6 tip=$7
+if [[ "$action" != feature ]]; then
+  changes=$(git status --porcelain --untracked-files=normal)
+  [[ -z "$changes" ]] || fail 'Integration requires a clean checkout'
+fi
+branch "$source"
+branch "$target"
+commit "$base"
+commit "$tip"
+[[ "$target" != "$source" ]] || fail 'Identical branches'
+actual=$(destination "$remote")
+[[ "$url" == "$actual" ]] || fail 'Remote changed'
+for key in push.pushOption "remote.$remote.mirror" "remote.$remote.receivepack"; do
+  if git config --get-all "$key" >/dev/null; then fail "Unsupported Git setting: $key"
+  elif [[ $? != 1 ]]; then fail "Cannot verify $key"; fi
+done
+
+source_tip=$tip
+case "$action" in
+  feature)
+    case "$source" in main|master|trunk) fail 'Reserved branch' ;; esac
+    check_change "$tip" "$base"
+    [[ $(git symbolic-ref -q HEAD) == "refs/heads/$source" ]] || fail 'Source branch changed'
+    if [[ "$8" == absent ]]; then source_tip=; else commit "$8"; source_tip=$8; fi
+    ref=refs/heads/$source expected=$source_tip new=$tip ;;
+  advance)
+    ref=refs/heads/$target expected=$base new=$tip ;;
+  merge)
+    ref=refs/heads/$target expected=$base new=$8
+    commit "$new"
+    [[ $(git rev-list --parents -1 "$new") == "$new $base $tip" ]] || fail 'Unexpected merge parents'
+    tree=$(git merge-tree --write-tree "$base" "$tip") || fail 'Merge conflicts'
+    [[ $(git rev-parse "$new^{tree}") == "$tree" ]] || fail 'Unexpected merge contents' ;;
+  cleanup)
+    git merge-base --is-ancestor "$tip" "$base" || fail 'Source is not integrated'
+    ref=refs/heads/$source expected=$tip new= ;;
+esac
+
+if [[ -n "$new" && -n "$expected" ]]; then
+  [[ "$expected" != "$new" ]] && git merge-base --is-ancestor "$expected" "$new" || fail 'Not a fast-forward'
+  public_history "$expected" "$new"
+fi
+snapshot=$(network ls-remote --symref "$url" HEAD "refs/heads/$target" "refs/heads/$source")
+default=$(awk '$1=="ref:" && $3=="HEAD" {print $2}' <<< "$snapshot")
+remote_tip() { awk -v ref="refs/heads/$1" 'NF==2 && $2==ref {print $1}' <<< "$snapshot"; }
+[[ "$default" == refs/heads/?* && "$default" != "refs/heads/$source" &&
+   ( "$action" == feature || "$default" == "refs/heads/$target" ) ]] || fail 'Unexpected default branch'
+[[ $(remote_tip "$source") == "$source_tip" ]] || fail 'Source changed'
+if [[ $# == 10 ]]; then
+  upstream=$(destination "$9")
+  [[ "$upstream" == "${10}" ]] || fail 'Upstream changed'
+  snapshot=$(network ls-remote "$upstream" "refs/heads/$target")
+fi
+[[ $(remote_tip "$target") == "$base" ]] || fail 'Target changed'
+
+spec=":$ref"
+if [[ -n "$new" ]]; then spec="$new^{commit}:$ref"; fi
+tracking="refs/remotes/$remote/${ref#refs/heads/}"
+previous=$(git rev-parse -q --verify "$tracking" || :)
+# The lease compares the approved old ID on the server, including creation and deletion.
+network push --no-follow-tags --recurse-submodules=no --force-with-lease="$ref:$expected" "$url" "$spec"
+result=$(network ls-remote "$url" "$ref")
+[[ "$result" == "${new:+$new$'\t'$ref}" ]] || fail 'Cannot verify push'
+
+# A URL push skips Git's normal remote-tracking update.
+if [[ $(git config --get-all "remote.$remote.fetch") == "+refs/heads/*:refs/remotes/$remote/*" &&
+      $(destination "$remote") == "$url" && "$previous" != "$new" ]]; then
+  if [[ -n "$new" ]]; then
+    git update-ref --no-deref "$tracking" "$new" "$previous"
+  else
+    git update-ref --no-deref -d "$tracking" "$previous"
+  fi
+fi

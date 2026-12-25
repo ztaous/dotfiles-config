@@ -1,115 +1,29 @@
-prefix_rule(
-    pattern = [["gh", "glab"], "repo", "view"],
-    decision = "allow",
-    justification = "Read the repository's default branch before publication.",
-)
-prefix_rule(
-    pattern = ["git", "tag"],
-    decision = "forbidden",
-    justification = "Tag changes are reserved for the user. List tags with git for-each-ref refs/tags.",
-)
-prefix_rule(
-    pattern = [["gh", "glab"], ["issue", "pr", "mr", "run", "ci"], ["view", "list", "checks", "diff", "status", "get", "trace"]],
-    decision = "allow",
-    justification = "Reading issues, requests, and CI is automatic.",
-)
-prefix_rule(
-    pattern = ["glab", "mr", "note", "list"],
-    decision = "allow",
-    justification = "Reading review threads is automatic.",
-)
-prefix_rule(
-    pattern = ["git", "push", ["--force", "-f", "--force-with-lease", "--force-if-includes", "--delete", "-d", "--mirror", "--tags", "--follow-tags", "--no-verify"]],
-    decision = "forbidden",
-    justification = "Force pushes, remote deletions, tag pushes, and skipped hooks are reserved for the user.",
-)
-prefix_rule(
-    pattern = ["git", "push", "origin", ["main", "master", "trunk", "HEAD:main", "HEAD:master", "HEAD:trunk", "--force", "-f", "--force-with-lease", "--delete", "-d", "--tags", "--follow-tags"]],
-    decision = "forbidden",
-    justification = "Pushing to the default branch and destructive pushes are reserved for the user.",
-)
-prefix_rule(
-    pattern = ["git", "push", ["-u", "--set-upstream"], "origin", ["main", "master", "trunk", "HEAD:main", "HEAD:master", "HEAD:trunk"]],
-    decision = "forbidden",
-    justification = "Pushing to the default branch is reserved for the user.",
-)
-prefix_rule(
-    pattern = ["git", "push", "--no-follow-tags", "--recurse-submodules=no", "origin", ["main", "master", "trunk", "HEAD:main", "HEAD:master", "HEAD:trunk"]],
-    decision = "forbidden",
-    justification = "Pushing to the default branch is reserved for the user.",
-)
-prefix_rule(
-    pattern = [["gh", "glab"], ["pr", "mr"], ["create", "new"]],
-    decision = "prompt",
-    justification = "Opening a request is visible to others and needs approval.",
-)
-prefix_rule(
-    pattern = ["git", "push"],
-    decision = "prompt",
-    justification = "Pushing publishes commits and needs approval.",
-)
-prefix_rule(
-    pattern = ["git", "commit", ["--no-verify", "-n"]],
-    decision = "forbidden",
-    justification = "Project hooks must run.",
-)
-prefix_rule(
-    pattern = [["gh", "glab"], ["pr", "mr", "issue"], ["merge", "accept", "close"]],
-    decision = "forbidden",
-    justification = "Merging and closing are reserved for the user.",
-)
-prefix_rule(
-    pattern = [["gh", "glab"], "release", ["create", "new"]],
-    decision = "forbidden",
-    justification = "Releases are reserved for the user.",
-)
-prefix_rule(
-    pattern = [["gh", "glab"], ["repo", "project"], "delete"],
-    decision = "forbidden",
-    justification = "Deleting a repository is reserved for the user.",
-)
-prefix_rule(
-    pattern = [["gh", "glab"], "api"],
-    decision = "prompt",
-    justification = "API calls can write and need approval.",
-)
-prefix_rule(
-    pattern = ["gh", "issue", ["create", "new", "comment", "edit"]],
-    decision = "prompt",
-    justification = "Issue changes are visible to others and need approval.",
-)
-prefix_rule(
-    pattern = ["gh", "pr", ["ready", "comment", "review", "edit"]],
-    decision = "prompt",
-    justification = "Editing, marking ready, and commenting are visible to others and need approval.",
-)
-prefix_rule(
-    pattern = ["glab", "issue", ["create", "new", "note", "comment", "update"]],
-    decision = "prompt",
-    justification = "Issue changes are visible to others and need approval.",
-)
-prefix_rule(
-    pattern = ["glab", "mr", "note", ["create", "resolve"]],
-    decision = "prompt",
-    justification = "Review replies are visible to others and need approval.",
-)
-prefix_rule(
-    pattern = ["glab", "mr", "comment"],
-    decision = "prompt",
-    justification = "Review replies are visible to others and need approval.",
-)
-prefix_rule(
-    pattern = ["glab", "mr", "update"],
-    decision = "prompt",
-    justification = "Updating a request is visible to others and needs approval.",
-)
-prefix_rule(
-    pattern = [["ssh", "scp", "sftp", "rsync"]],
-    decision = "prompt",
-    justification = "Reaching another computer needs approval.",
-)
-prefix_rule(
-    pattern = ["timeout"],
-    decision = "forbidden",
-    justification = "It hides the command from these rules. Use the shell tool's own time limit.",
-)
+prefix_rule(pattern=["agent-host-read"], decision="allow")
+prefix_rule(pattern=["agent-push", "check"], decision="allow")
+prefix_rule(pattern=["agent-push", ["feature", "advance", "merge", "cleanup"]], decision="prompt")
+prefix_rule(pattern=["git", ["push", "tag"]], decision="forbidden")
+prefix_rule(pattern=["git", "-C", ".", ["push", "tag"]], decision="forbidden")
+prefix_rule(pattern=["git", "commit", ["--no-verify", "-n"]], decision="forbidden")
+prefix_rule(pattern=[["ssh", "scp", "sftp", "rsync"]], decision="prompt")
+prefix_rule(pattern=["timeout"], decision="forbidden")
+
+prefix_rule(pattern=[["gh", "glab"], "repo", "view"], decision="allow")
+prefix_rule(pattern=[["gh", "glab"], ["label", "issue"], "list"], decision="allow")
+prefix_rule(pattern=[["gh", "glab"], "issue", "view"], decision="allow")
+prefix_rule(pattern=["gh", "pr", ["view", "list", "checks", "diff"]], decision="allow")
+prefix_rule(pattern=["gh", "run", ["view", "list"]], decision="allow")
+prefix_rule(pattern=["glab", "milestone", "list"], decision="allow")
+prefix_rule(pattern=["glab", "mr", ["view", "list", "diff"]], decision="allow")
+prefix_rule(pattern=["glab", "mr", "note", "list"], decision="allow")
+prefix_rule(pattern=["glab", "ci", ["status", "get", "trace"]], decision="allow")
+
+prefix_rule(pattern=[["gh", "glab"], "api"], decision="prompt")
+prefix_rule(pattern=[["gh", "glab"], ["label", "milestone"], ["create", "edit", "update"]], decision="prompt")
+prefix_rule(pattern=[["gh", "glab"], "issue", ["create", "new", "comment", "edit", "note", "update"]], decision="prompt")
+prefix_rule(pattern=["gh", "pr", ["create", "new", "ready", "comment", "review", "edit"]], decision="prompt")
+prefix_rule(pattern=["glab", "mr", ["create", "new", "comment", "update"]], decision="prompt")
+prefix_rule(pattern=["glab", "mr", "note", ["create", "resolve"]], decision="prompt")
+
+prefix_rule(pattern=[["gh", "glab"], ["pr", "mr", "issue"], ["merge", "accept", "close"]], decision="forbidden")
+prefix_rule(pattern=[["gh", "glab"], "release", ["create", "new"]], decision="forbidden")
+prefix_rule(pattern=[["gh", "glab"], ["repo", "project"], "delete"], decision="forbidden")

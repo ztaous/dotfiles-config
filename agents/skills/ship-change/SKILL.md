@@ -1,27 +1,34 @@
 ---
 name: ship-change
-description: Check readiness or publish an approved draft request. Invoke explicitly. A request to prepare a draft does not authorize remote changes.
-disable-model-invocation: true
+description: Check readiness, publish a draft pull or merge request, manage issues, labels, milestones and reviews, or integrate a reviewed change and clean up branches. Preview writes for approval.
 ---
 
 # Ship a change
 
-Accept `check` for readiness only or no argument for a draft preview.
-Explain these forms and stop for any other argument. Invocation grants no
-permission to publish.
+Choose the requested action. Ask only if the action or target is unclear.
+Never write before approval.
 
-1. Follow [readiness and preview](references/readiness.md). Stop after
-   the verdict for `check` or any blocker.
-2. Wait for explicit approval of the exact push and draft creation or
-   update shown in the preview. Show revisions and ask again after edits.
-   Stop if declined.
-3. Repeat [publication checks](references/git-host.md#publication-checks)
-   immediately before pushing. If any material input changed, reassess,
-   show a fresh preview and obtain fresh approval.
-4. Push only the approved commit. Verify the remote commit before opening
-   or updating the draft. Report the link and check status. On a partial
-   failure, report what succeeded and verify remote state before retrying.
+- **Readiness or `check`:** check [local readiness](references/readiness.md).
+  Return the verdict and stop.
+- **Text only:** use the [issue format](../plan-change/references/issue.md)
+  for issues. For a pull or merge request, check [local readiness](references/readiness.md)
+  and draft the [description](references/change-description.md) from the
+  evidence. Return the text and any gaps in chat. Stop here.
+- **Tracker or review actions:** follow the [host rules](references/git-host.md#rules)
+  and [batch procedure](references/git-host.md#public-action-preview).
+  Use the [issue format](../plan-change/references/issue.md) for issues.
+  Skip branch publication checks.
+- **Integration and cleanup:** follow [integration](references/integration.md).
+  This requires its own approval, even after a draft was approved.
+- **Publication or no arguments:** preview a branch and draft as follows.
 
-Never merge. Keep [issue updates](../plan-change/references/issue.md),
-replies, resolutions and ready transitions separate. Each needs its own
-explicit approval.
+## Branch and draft
+
+1. Check [readiness](references/readiness.md) against the remote target.
+   Stop on blockers. [Record the source and request](references/git-host.md#publication-checks).
+2. [Preview one batch](references/git-host.md#public-action-preview) with
+   both repositories and branches, the exact comparison, target tip,
+   [full draft](references/change-description.md) and related actions.
+   Wait for human review and approval.
+3. [Recheck and publish](references/git-host.md#publish-the-draft).
+   Report the link and check status.

@@ -17,11 +17,13 @@ uses `/review-change` and Codex uses `$review-change`.
 | [build-change](skills/build-change/SKILL.md) | `/build` | A local commit with tests and review results |
 | [test-change](skills/test-change/SKILL.md) | `/test` | Check results for local edits or a specific commit |
 | [review-change](skills/review-change/SKILL.md) | `/review` | Findings against the target branch |
-| [ship-change](skills/ship-change/SKILL.md) | `/ship` | A draft pull or merge request for approval |
+| [ship-change](skills/ship-change/SKILL.md) | `/ship` | A preview of requested tracker, publication or integration actions |
 
 For an approved plan, `/build task 2` covers just the second task and
 `/build auto` covers all remaining tasks. `/ship check` reports readiness
 without [publishing](WORKFLOW.md#publication).
+Plain requests such as “open a draft pull request” and “create these
+issues” start the same preview process.
 
 ## Configuration
 
@@ -58,3 +60,13 @@ Approval **replaces the `allow`, `ask` and `deny` lists** in
 In `opencode`, `/connect` signs in to a provider and `/models` opens the
 model picker. [GitHub and GitLab sign-in](../git/README.md#optional-command-line-sign-in)
 is separate.
+
+After updating an existing installation, `./run.sh refresh` links two
+commands in `~/.local/bin` and updates the permission lists.
+[agent-host-read](skills/ship-change/scripts/agent-host-read) runs fixed GitHub
+and GitLab queries. [agent-push](skills/ship-change/scripts/agent-push) checks
+the destination and commits before an approved push. Agents use these
+commands internally. Your own Git commands stay the same.
+
+Client rules cover common command forms. Codex matches literal prefixes,
+so options before a Git command can fall outside its rules.
