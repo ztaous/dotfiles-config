@@ -5,16 +5,21 @@ description: Plan a change on request or settle consequential design, sequencing
 
 # Plan one reviewable outcome
 
-Read the affected code, callers and tests. Resolve unclear behavior with
-`draft-spec`. For a shared interface or stored data, explain who owns the
-state, what callers must change and why the simplest viable design fits.
+Start from the agreed requirements. Use [draft-spec](../draft-spec/SKILL.md)
+only for unresolved behavior. Read the affected code, callers, docs and tests.
+
+## Choose a design
+
+Identify which module owns the behavior and state. For a shared interface
+or stored data, show what callers must change and what must stay compatible.
+Keep implementation details behind a small, testable interface. Compare
+alternatives only when the tradeoff matters. Explain your recommendation.
 
 ## Agree in chat
 
-Show the outcome, boundaries and decisions that matter. Prefer increments
-that each deliver observable behavior. Order them by real dependencies.
-For a new application, sketch its boundaries and detail the first useful
-increment. Offer a private roadmap only if it helps sequence later work.
+Show what changes and what stays the same. Order useful, testable increments
+by dependency. For a new application, sketch the main responsibilities and
+detail the first useful increment. Offer a private roadmap if needed.
 
 Keep one-session decisions in chat. For an explicit plan request, `auto`,
 multi-session work or a handoff, propose one private plan. Show the
@@ -25,13 +30,15 @@ multi-session work or a handoff, propose one private plan. Show the
 # <Outcome and scope>
 <branch> → <target> from <commit> · <source issue if any>
 
+<Expected behavior and constraints>
 <Consequential decisions and why>
 
 1. [ ] <Working increment> — <action and expected result>
 ```
 
-Omit empty fields. Keep requirement IDs when they help trace an issue or
-complex change. Include an agreed stopping point for partial work.
+Omit empty fields. Carry requirement IDs and sources into the plan when
+present. Connect each requirement to a task and check. Record the agreed
+stopping point for partial work.
 
 ## Approval
 
@@ -41,5 +48,5 @@ approval starts a requested build. Wait for explicit approval.
 For a saved plan, verify storage in the original checkout, write the agreed
 decisions and return the path. Preserve verified progress on revisions.
 Never overwrite another plan. Planning alone ends on the original branch.
-Return requested implementation to `build-change` for branch creation.
+Return requested implementation to [build-change](../build-change/SKILL.md).
 Handle [issue requests](references/issue.md) separately.

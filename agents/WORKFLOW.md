@@ -12,8 +12,9 @@ the Git root takes priority over a nested `package.json`. The explanation
 stays in chat.
 
 “Add a shortcut to search just the current package” asks for a change.
-If the shortcut and behavior are clear, work can go straight to
-implementation, tests and review.
+Once the key and behavior are clear, work can go straight to implementation.
+In a nested package, the new shortcut should find only package files.
+`Space ff` should still search the whole repository.
 
 ## Plans and branches
 
@@ -43,9 +44,14 @@ exact commit, so an uncommitted fix can't hide a failure.
 | Standard change | One independent reviewer |
 | High risk, such as a data migration | Two independent reviewers with different priorities |
 
-The review report includes both commit IDs. `git diff <base> <commit>`
-or `:Gitsigns diff <base>..<commit>` in [Neovim](../nvim/README.md#git-review)
-shows that exact change. The branch shortcuts also include local edits.
+In [Neovim](../nvim/README.md#git-review), use `Space gP` to review the
+current branch against its target. Use `Space gR` for unpushed work,
+`Space gD` for local edits or `Space gd` for the current file. All include
+local edits. For another checkout or an exact snapshot, use the reported
+commits with `:Gitsigns diff <base>..<commit>` or `git diff <base> <commit>`.
+
+Review covers the combined change. After a fix, run the affected checks.
+Only new risks need another independent review.
 
 ## Publication
 

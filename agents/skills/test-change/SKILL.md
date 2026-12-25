@@ -17,13 +17,15 @@ A separate worktree alone does not isolate execution.
 
 ## Select checks
 
-Follow project instructions, docs and automated checks. During development
-run focused tests. Before handoff run the full relevant suite.
+Use the project's existing checks. Run focused tests during development
+and the full relevant suite before handoff.
 
-- Exercise public behavior, regressions and affected callers.
+- Check each expected result through the interface callers use. Exercise
+  affected callers and behavior that must stay the same.
 - Try interface changes through real user interactions when available.
 - Check scripts and configuration through their entry points with disposable
-  settings. Verify examples, links and documented commands.
+  settings. A temporary check often suffices for routine configuration.
+  Verify examples, links and documented commands.
 - For performance claims record baseline, conditions and measured change.
 
 Reuse a result only for matching files, working changes, environment and

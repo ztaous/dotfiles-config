@@ -5,41 +5,47 @@ description: Implement a requested outcome, fix a bug, resume authorized work or
 
 # Build a change
 
-Inspect project rules and the working tree. Preserve existing edits and
-staging. Resolve routine choices yourself.
+Read the project rules. Check the branch, working tree and index. Preserve
+unrelated edits and staging.
 
 ## Scope
 
-- **Direct request:** complete the requested outcome. Use `draft-spec` for
-  unclear behavior and `plan-change` for consequential decisions or work
-  spanning sessions. Difficulty alone does not require a plan.
+- **Direct request:** use [draft-spec](../draft-spec/SKILL.md) for unclear
+  behavior and [plan-change](../plan-change/SKILL.md) for consequential
+  decisions or multi-session work. Otherwise proceed directly.
 - **Named task:** finish and verify only that task. Obtain approval before
   adding any missing prerequisite outside its scope.
 - **Auto:** complete all remaining tasks in the approved plan. If none
   exists, propose one with `plan-change` and wait for approval.
-- **Continue:** respect the previous stopping point. Ask if the authorized
-  scope is unclear.
+- **Continue:** respect the previous stopping point. Ask if scope is unclear.
 - **Feedback:** keep the original comparison. For hosted feedback read
   [unresolved threads and failed checks](../ship-change/references/git-host.md).
   Verify claims. Explain disagreements and draft replies in chat.
 
-For existing work, [reconcile progress](references/resume.md) before
-continuing on its branch. For new work or a saved plan with
-no branch yet, follow the [branch procedure](../plan-change/references/workflow.md#branch-changes).
-Record the starting commit, including for in-place work.
+For existing work, [reconcile progress](references/resume.md). For new work
+or a plan without a branch, [verify the target and prepare the branch](../plan-change/references/workflow.md).
+Record the starting commit even for in-place work.
 
 ## Implement and verify
 
-1. Reproduce a bug and isolate its cause. Establish current behavior before
-   refactoring. Prefer a failing check first for bugs and new logic.
-2. Deliver one useful increment at a time. Reuse existing code and remove
-   obsolete paths. Leave unrelated improvements separate.
-3. Use `test-change` on the working changes. Extend existing tests for
-   distinct behavior or meaningful regressions. A temporary check often
-   suffices for routine configuration.
-4. Inspect the staged diff. Commit coherent changes with their tests and
-   docs. Follow the [correction rules](../plan-change/references/workflow.md#corrections).
-   Tick verified tasks in the private plan. Never stage the plan.
+Work one useful increment at a time. Apply these steps to review fixes too.
+
+1. **Establish behavior.** Reproduce defects and trace the cause. Cover new
+   behavior and meaningful regressions with focused tests. When practical,
+   see them fail for the expected reason first. Capture existing behavior
+   before refactoring.
+2. **Implement.** Follow local patterns. Make the simplest correct change
+   in the responsible module. Fix defects at their source. Refactor as
+   needed, remove obsolete paths and leave unrelated improvements separate.
+3. **Read the diff in context.** Clarify names and control flow. Remove debug
+   leftovers, redundant checks and workarounds that hide errors. In affected
+   sections, check existing and new comments and documentation. Remove
+   unnecessary text, correct errors and preserve useful rationale and constraints.
+4. **Verify and commit.** Run [test-change](../test-change/SKILL.md) on the
+   working changes. Resolve failures and inspect the staged diff. Commit
+   the increment with its tests and relevant docs. Follow the
+   [correction rules](../plan-change/references/workflow.md#corrections).
+   Tick verified tasks privately. Never stage the plan.
 
 Pause affected work for uncertain ownership, new risks or scope changes.
 For material revisions, obtain approval, update the agreed plan and reopen
@@ -47,13 +53,15 @@ affected checks. Continue independent work.
 
 ## Hand back
 
-Use `test-change` to verify the exact commit with the full relevant checks.
-Give `review-change` the comparison, intent and results. Review the combined
-change, checking foundations earlier when later work depends on them.
+Run the full relevant checks on the exact commit with `test-change`. Give
+[review-change](../review-change/SKILL.md) the combined comparison,
+requirements and results. Check shared interfaces earlier if later work
+depends on them.
 
-Verify findings. Fix confirmed Blocking and Should fix issues within scope.
-Rerun affected checks and request focused review of substantive corrections.
-Reconsider the approach if major problems recur.
+Verify findings against actual use. Fix confirmed blockers. For other
+findings, weigh the benefit against added complexity. Explain material
+deferrals. Verify the corrected commit, reusing valid results. Request
+focused review only for new risks. If major problems recur, revisit the design.
 
 When all tasks, checks and required reviews pass, record the final commit
 and results and archive any plan privately without overwriting another.
