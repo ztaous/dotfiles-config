@@ -14,15 +14,29 @@ claude_rules="$DOTFILES/agents/claude/permissions.json"
 opencode_dir="$HOME/.config/opencode"
 opencode_settings="$opencode_dir/opencode.json"
 
+agents_linked() {
+  [[ "$opencode_dir/AGENTS.md" -ef "$DOTFILES/agents/AGENTS.md" ||
+     "$HOME/.claude/CLAUDE.md" -ef "$DOTFILES/agents/AGENTS.md" ||
+     "$HOME/.codex/AGENTS.md" -ef "$DOTFILES/agents/AGENTS.md" ||
+     "$opencode_dir/opencode.jsonc" -ef "$DOTFILES/agents/opencode/permissions.json" ||
+     "$HOME/.codex/rules/dotfiles.rules" -ef "$DOTFILES/agents/codex/rules/dotfiles.rules" ||
+     "$HOME/.agents/skills/build-change" -ef "$DOTFILES/agents/skills/build-change" ]]
+}
+
 check_agent_settings() {
-  local settings
+  local settings suffix
   for settings in "$claude_settings" "$opencode_settings" "$opencode_dir"/dotfiles-{temp,skills}; do
     check_parent "$settings"
     if [ -L "$settings" ] || { [ -e "$settings" ] && [ ! -f "$settings" ]; }; then
       echo "Expected a regular file at $settings. Move it aside before retrying." >&2
       return 1
     fi
-    if [[ $settings == "$opencode_dir"/dotfiles-* && -s $settings && $(<"$settings") != /*/'*' ]]; then
+    case "${settings##*/}" in
+      dotfiles-temp) suffix='/opencode/*' ;;
+      dotfiles-skills) suffix='/agents/skills/*' ;;
+      *) continue ;;
+    esac
+    if [[ -s $settings && $(<"$settings") != /*"$suffix" ]]; then
       echo "Unexpected contents in $settings. Move it aside before retrying." >&2
       return 1
     fi

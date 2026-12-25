@@ -130,18 +130,19 @@ for target in "$@"; do
         all) targets+=" packages" ;;
         workstation) targets+=" packages agents" ;;
         refresh)
-          for file in .config/opencode/AGENTS.md .claude/CLAUDE.md .codex/AGENTS.md; do
-            if [ "$HOME/$file" -ef "$DOTFILES/agents/AGENTS.md" ]; then
-              targets+=" agents"
-              break
-            fi
-          done ;;
+          if agents_linked; then targets+=" agents"; fi ;;
       esac ;;
     packages|format|git|bash|ssh|tmux|nvim|agents) targets+=" $target" ;;
     *) echo "unknown target: $target" >&2; usage >&2; exit 1 ;;
   esac
 done
 
+if selected agents || selected tmux || selected nvim; then
+  if [[ -n ${XDG_CONFIG_HOME:-} && ${XDG_CONFIG_HOME%/} != "$HOME/.config" && ! $XDG_CONFIG_HOME -ef "$HOME/.config" ]]; then
+    echo 'Neovim, tmux and agent setup require XDG_CONFIG_HOME to be unset or ~/.config.' >&2
+    exit 1
+  fi
+fi
 setup_heading "Setup"
 if selected format; then
   link .editorconfig .editorconfig

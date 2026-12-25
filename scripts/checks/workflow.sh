@@ -208,6 +208,15 @@ git -C "$work/linked" commit -qm 'tracked plan on divergent parent'
 reject workflow guard conflict "$(git rev-parse conflict)"
 reject workflow guard-commit "$(git rev-parse conflict)"
 (
+  git clone -q -b dev . "$work/update"
+  cd "$work/update"
+  workflow prepare
+  mkdir design_plans
+  echo private > design_plans/example.md
+  reject git merge --ff-only --no-overwrite-ignore origin/conflict
+  grep -qx private design_plans/example.md
+)
+(
   cd "$work/linked"
   git mv design_plans renamed
   git mv renamed Design_Plans

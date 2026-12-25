@@ -5,7 +5,12 @@ conflicts=()
 
 check_parent() {
   local parent=${1%/*}
-  while [ "$parent" != "$HOME" ]; do
+  while [ -n "$parent" ]; do
+    if [ "$parent" -ef "$DOTFILES" ]; then
+      echo "Refusing to install $1 inside the checkout. Clone into a separate directory." >&2
+      return 1
+    fi
+    if [ "$parent" = "$HOME" ]; then break; fi
     if [ -L "$parent" ] || { [ -e "$parent" ] && [ ! -d "$parent" ]; }; then
       echo "Expected a directory at $parent. Check it before retrying." >&2
       return 1

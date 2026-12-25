@@ -293,6 +293,8 @@ done
 echo personal > "$HOME/.config/opencode/dotfiles-temp"
 expect_conflict "$HOME/.config/opencode/dotfiles-temp"
 grep -qx personal "$HOME/.config/opencode/dotfiles-temp" || fail 'lost personal file'
+echo '/other/*' > "$HOME/.config/opencode/dotfiles-temp"
+expect_conflict "$HOME/.config/opencode/dotfiles-temp"
 rm "$HOME/.config/opencode/dotfiles-temp"
 ln -s "$work" "$HOME/.agents"
 expect_conflict "$HOME/.agents"
@@ -300,17 +302,23 @@ expect_conflict "$HOME/.agents"
 
 new_home refresh
 unset GIT_CONFIG_GLOBAL
-cp -R "$root"/{run.sh,.editorconfig,.clang-format,agents,bash,nvim,scripts,ssh,tmux} "$HOME/.config/"
-mkdir "$HOME/.config/git" "$HOME/.ssh"
-cp "$root/git/shared" "$HOME/.config/git/"
-root="$HOME/.config"
+XDG_CONFIG_HOME="$HOME/custom" expect_conflict XDG_CONFIG_HOME
+[[ ! -e "$opencode_local" ]] || fail 'wrote inactive client settings'
+(
+  cp -R "$root"/{run.sh,agents,scripts} "$HOME/.config/"
+  root="$HOME/.config"
+  expect_conflict 'inside the checkout'
+  [[ ! -e "$opencode_local" ]] || fail 'personal settings in checkout'
+)
+mkdir -p "$HOME/.ssh" "$work/checkout/git"
+cp -R "$root"/{run.sh,.editorconfig,.clang-format,agents,bash,nvim,scripts,ssh,tmux} "$work/checkout/"
+cp "$root/git/shared" "$work/checkout/git/"
+root=$(cd "$work/checkout" && pwd -P)
 ssh-keygen -q -t ed25519 -N '' -C test -f "$HOME/.ssh/id_ed25519_git"
 setup refresh
-[[ ! -e "$root/git/config" && ! -e "$root/git/gitlab" ]] || fail 'personal Git settings in checkout'
-grep -q 'Git defaults skipped' "$work/log" || fail 'silent Git checkout overlap'
 [[ -L "$HOME/.bashrc" && ! -e "$opencode" ]] || fail 'refresh activated optional agents'
-[[ -f "$root/nvim/init.lua" && ! -L "$root/nvim" ]] || fail 'refresh replaced its own source'
 setup agents
+rm "$HOME"/{.config/opencode/AGENTS.md,.claude/CLAUDE.md,.codex/AGENTS.md,.local/bin/agent-push}
 rm "$HOME/.config/opencode/commands/build.md" "$HOME/.bashrc"
 mkdir "$work/custom temp"
 ln -s "$work/custom temp" "$work/alias"
@@ -323,6 +331,7 @@ ln -s "$HOME" "$work/custom temp/opencode"
 TMPDIR="$work/alias/" setup refresh
 check ask "$custom_temp/opencode/test/*" opencode external_directory
 [[ -L "$HOME/.config/opencode/commands/build.md" && -L "$HOME/.bashrc" ]] || fail 'refresh missed links'
+[[ -x "$HOME/.local/bin/agent-push" && -L "$HOME/.config/opencode/AGENTS.md" ]] || fail 'partial install skipped'
 new_home incomplete
 mkdir "$HOME/.ssh"
 ssh-keygen -q -t ed25519 -N '' -C test -f "$HOME/.ssh/id_ed25519_git"

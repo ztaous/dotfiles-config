@@ -23,17 +23,18 @@ the checkout.
 
 Supported systems: Apple Silicon macOS, Debian 13+, Ubuntu 24.04+, Fedora
 and Arch Linux. Setup requires Git and, on macOS, Apple's developer tools
-(`xcode-select --install`).
+(`xcode-select --install`). Neovim, tmux and the agents use the default
+`~/.config` directory.
 
-From a regular user account:
+From your regular account, clone the repository outside `~/.config`:
 
 ```sh
 git clone https://github.com/ztaous/dotfiles-config.git
 cd dotfiles-config
 ```
 
-Setup lists conflicting paths and asks once. The default is to decline.
-**Replacement deletes the listed files and directories without backups.**
+Setup lists conflicts before replacing anything. Press Enter to cancel.
+Replacing a file or directory deletes it without a backup.
 
 | Command | Scope |
 |---|---|
@@ -49,19 +50,27 @@ is a separate step for each hosting service.
 
 ## Maintenance
 
-Moving the checkout breaks the links. Most edits only need a reload,
-such as `Ctrl-b r` after a change to `tmux/tmux.conf`.
-
-To update an existing core installation:
+Most edits only need a reload (`Ctrl-b r` in tmux or `opencode reload`).
+To update a clean `main` checkout without overwriting ignored files:
 
 ```sh
-git pull --ff-only && ./run.sh refresh
+git fetch origin main &&
+git merge --ff-only --no-overwrite-ignore FETCH_HEAD &&
+./run.sh refresh
 ```
 
-`refresh` reapplies the full core configuration and any previously linked
-agent settings. It skips package installation. For a partial setup or new
-packages, rerun the original setup command after pulling.
+`refresh` restores core links and any linked agent settings without installing
+packages. For a partial setup or new packages, rerun the original setup command.
 
 `./run.sh check` tests [setup and editor behavior](scripts/checks/) in
 temporary homes and repositories. It requires Git, OpenSSH, Python 3, jq
 and Neovim. Codex rule checks run when Codex is installed.
+
+### Recovery
+
+The links work again if you restore the checkout at the same path.
+Personal settings and SSH keys need their own backups.
+
+If you move the checkout, use `git config --global --edit` to update the `git/shared` path.
+If `~/.ssh/config` is a broken link to the old checkout, remove that link.
+Then rerun your original setup command.

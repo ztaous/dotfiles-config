@@ -27,7 +27,11 @@ create_ssh_key() {
 
 link_ssh() {
   local config="$HOME/.ssh/config"
-  if { [ -e "$config" ] || [ -L "$config" ]; } && [ ! "$config" -ef "$DOTFILES/ssh/config" ]; then
+  if [ -L "$config" ] && [ ! -e "$config" ]; then
+    echo "Broken SSH link: $config. Check its destination before removing it. See README.md, Recovery." >&2
+    return 1
+  fi
+  if [ -e "$config" ] && [ ! "$config" -ef "$DOTFILES/ssh/config" ]; then
     echo "Existing SSH config left intact. Move personal hosts to ~/.ssh/config.local before retrying." >&2
     return 1
   fi

@@ -196,6 +196,10 @@ for host in github.com gitlab.com; do
 done
 
 new_home custom
+ln -s "$work/old/ssh/config" "$HOME/.ssh/config"
+if setup ssh 2>/dev/null; then fail 'replaced dangling SSH link'; fi
+[[ -L "$HOME/.ssh/config" ]] || fail 'lost dangling SSH link'
+rm "$HOME/.ssh/config"
 cp "$work/hosts" "$HOME/.ssh/config"
 if setup ssh 2>/dev/null; then fail 'replaced personal SSH configuration'; fi
 cmp "$work/hosts" "$HOME/.ssh/config"
