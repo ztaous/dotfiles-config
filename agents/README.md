@@ -54,7 +54,7 @@ The paths below are relative to each client's configuration directory.
 
 | Directory | Instructions | Permissions | Reviewer |
 |---|---|---|---|
-| `~/.config/opencode/` | `AGENTS.md` | [opencode.jsonc](opencode/permissions.json) | [agents/reviewer.md](opencode/agents/reviewer.md) |
+| `~/.config/opencode/` | `AGENTS.md` | [opencode.jsonc](opencode/opencode.jsonc) | [agents/reviewer.md](opencode/agents/reviewer.md) |
 | `~/.claude/` | `CLAUDE.md` | [settings.json](claude/permissions.json) | [agents/reviewer.md](claude/agents/reviewer.md) |
 | `~/.codex/` | `AGENTS.md` | [rules/dotfiles.rules](codex/rules/dotfiles.rules) | [agents/reviewer.toml](codex/agents/reviewer.toml) |
 
@@ -79,7 +79,8 @@ change requires explicit approval of the preview.
 
 Codex matches literal prefixes, so a Git option placed before the
 subcommand can change which rule applies. `./run.sh test` checks these
-rules when Codex is installed.
+rules when Codex is installed. Reviewer instructions alone do not enforce
+a read-only sandbox in Codex.
 
 After an [update](../README.md#updates), `./run.sh refresh` reapplies
 Claude Code's permission lists and restores the links to both commands

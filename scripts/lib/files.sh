@@ -4,9 +4,13 @@ originals=()
 conflicts=()
 previous_root=
 
-broken_link_to() {
+links_to() {
   # Command substitution strips trailing newlines, which can be part of a link target.
-  [[ -L $1 && ! -e $1 && $(readlink -n "$1" && printf .) == "$2." ]]
+  [[ -L $1 && $(readlink -n "$1" && printf .) == "$2." ]]
+}
+
+broken_link_to() {
+  [ ! -e "$1" ] && links_to "$1" "$2"
 }
 
 moved_link() {
@@ -39,15 +43,19 @@ path_id() {
 }
 
 link() {
-  local src="$DOTFILES/$1" dst="$HOME/$2" original
+  local src="$DOTFILES/$1" dst="$HOME/$2" original renamed=false
   if [ ! -e "$src" ]; then
     echo "missing source: $src" >&2
     return 1
   fi
   check_parent "$dst"
-  if [ "$dst" -ef "$src" ]; then return 0; fi
   original=$(path_id "$dst")
-  if [ -n "$original" ] && ! moved_link "$1" "$dst"; then
+  if [ -n "${3:-}" ] && { links_to "$dst" "$DOTFILES/$3" || moved_link "$3" "$dst"; }; then
+    renamed=true
+  elif [ "$dst" -ef "$src" ]; then
+    return 0
+  fi
+  if [ -n "$original" ] && ! $renamed && ! moved_link "$1" "$dst"; then
     if [ -d "$dst" ] && [ ! -L "$dst" ]; then
       case "$DOTFILES/" in
         "$(cd "$dst" && pwd -P)"/*) echo "Checkout is inside $dst. Move it before setup." >&2; return 1 ;;

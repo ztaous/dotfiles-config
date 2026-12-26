@@ -70,6 +70,7 @@ check() {
   done
 }
 
+# Client permissions
 new_home fresh
 setup agents
 for skill in "$root"/agents/skills/*; do
@@ -175,6 +176,7 @@ check ask "$HOME/.agents/skills/build-change/SKILL.md" opencode edit
 check allow "$root/agents/skills/build-change/references/*" opencode external_directory
 check ask "$root/agents/skills/build-change/SKILL.md" opencode edit
 
+# Git host helpers
 for tool in agent-host-read agent-push; do
   [[ "$HOME/.local/bin/$tool" -ef "$root/agents/skills/ship-change/scripts/$tool" ]] || fail "missing $tool"
 done
@@ -243,6 +245,7 @@ STUB
   reject_read gitlab.com/a/b threads 42
 )
 
+# Local settings and conflicts
 new_home existing
 echo '{"model":"kept"}' > "$opencode_local"
 cp "$opencode_local" "$work/opencode.json"
@@ -270,7 +273,7 @@ for path in "$HOME/.bashrc" "$HOME/.config/nvim" "$skill" "$opencode" "$claude";
 done
 [[ "$HOME/.bashrc" -ef "$root/bash/bashrc" && "$HOME/.config/nvim" -ef "$root/nvim" ]] || fail 'wrong replacement'
 [[ "$skill" -ef "$root/agents/skills/build-change" ]] || fail 'wrong skill'
-[[ "$opencode" -ef "$root/agents/opencode/permissions.json" ]] || fail 'wrong OpenCode settings'
+[[ $(readlink "$opencode") == "$root/agents/opencode/opencode.jsonc" ]] || fail 'wrong OpenCode settings'
 cmp "$work/opencode.json" "$opencode_local"
 cmp "$work/claude.json" "$work/original"
 jq -e --slurpfile source "$root/agents/claude/permissions.json" '
@@ -299,6 +302,7 @@ ln -s "$work" "$HOME/.agents"
 expect_conflict "$HOME/.agents"
 [[ ! -e "$work/skills" ]] || fail 'installed through a redirected directory'
 
+# Refresh and relocation
 new_home refresh
 unset GIT_CONFIG_GLOBAL
 cd "$work"
@@ -317,6 +321,12 @@ root=$(cd "$work/checkout" && pwd -P)
 ssh-keygen -q -t ed25519 -N '' -C test -f "$HOME/.ssh/id_ed25519_git"
 setup refresh
 [[ -L "$HOME/.bashrc" && ! -L "$opencode" ]] || fail 'refresh activated optional agents'
+
+# Upgrade a partial installation with only the old OpenCode link
+ln -s "$root/agents/opencode/permissions.json" "$opencode"
+cmp "$opencode" "$root/agents/opencode/opencode.jsonc"
+setup refresh
+[[ $(readlink "$opencode") == "$root/agents/opencode/opencode.jsonc" ]] || fail 'old OpenCode link after refresh'
 
 setup agents
 rm "$HOME"/{.config/opencode/AGENTS.md,.claude/CLAUDE.md,.codex/AGENTS.md,.local/bin/agent-push}
@@ -339,7 +349,7 @@ root="$old moved"
 mv "$old" "$root"
 setup refresh
 setup refresh
-[[ "$opencode" -ef "$root/agents/opencode/permissions.json" ]] || fail 'missed moved permissions'
+[[ $(readlink "$opencode") == "$root/agents/opencode/opencode.jsonc" ]] || fail 'missed moved permissions'
 [[ "$HOME/.local/bin/agent-push" -ef "$root/agents/skills/ship-change/scripts/agent-push" ]] || fail 'missed moved helper'
 check allow "$root/agents/skills/build-change/SKILL.md" opencode external_directory
 check ask "$old/agents/skills/build-change/SKILL.md" opencode external_directory
