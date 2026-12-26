@@ -42,11 +42,11 @@ setup_macos() {
   fi
 }
 
-check_shell_path() {
-  case ":$PATH:" in
-    *":$HOME/.local/bin:"*) ;;
-    *) shell_step=${shell_step:-Open a new Bash terminal to load the configuration.} ;;
-  esac
+check_shell() {
+  if [[ :$PATH: != *":$HOME/.local/bin:"* ]] ||
+    { selected bash && [ ! "$HOME/.bashrc" -ef "$DOTFILES/bash/bashrc" ]; }; then
+    shell_step=${shell_step:-Open a new Bash terminal to load the configuration.}
+  fi
 }
 
 prepare_next_steps() {
@@ -59,26 +59,15 @@ prepare_next_steps() {
   fi
 }
 
-link_bash() {
-  if [ ! "$HOME/.bashrc" -ef "$DOTFILES/bash/bashrc" ]; then
-    shell_step=${shell_step:-Open a new Bash terminal to load the configuration.}
-  fi
-  link bash/bash_profile  .bash_profile
-  link bash/bashrc        .bashrc
-  check_shell_path
-}
-
 setup_agents() {
-  local opencode_installed=false
+  local opencode_installed=true
   if [ -x /opt/homebrew/bin/brew ]; then
     eval "$(/opt/homebrew/bin/brew shellenv)"
   fi
-  if command -v opencode >/dev/null 2>&1 || [ -x "$HOME/.local/bin/opencode" ]; then
-    opencode_installed=true
-  fi
+  PATH="$HOME/.local/bin:$PATH" command -v opencode >/dev/null || opencode_installed=false
   bash "$DOTFILES/scripts/install/agents.sh"
-  check_shell_path
-  if [ "$opencode_installed" = false ]; then
+  check_shell
+  if ! $opencode_installed; then
     next_steps+=$'\n  - Open OpenCode and use /connect to sign in to a model provider.'
   fi
 }
@@ -149,7 +138,11 @@ if selected format; then
   link .editorconfig .editorconfig
   link .clang-format .clang-format
 fi
-if selected bash; then link_bash; fi
+if selected bash; then
+  link bash/bash_profile .bash_profile
+  link bash/bashrc .bashrc
+  check_shell
+fi
 if selected tmux; then link tmux/tmux.conf .config/tmux/tmux.conf; fi
 if selected nvim; then link nvim .config/nvim; fi
 if selected ssh; then link_ssh; fi
