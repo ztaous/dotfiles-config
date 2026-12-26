@@ -7,6 +7,9 @@ prefix_rule(pattern=["git", "commit", ["--no-verify", "-n"]], decision="forbidde
 prefix_rule(pattern=[["ssh", "scp", "sftp", "rsync"]], decision="prompt")
 prefix_rule(pattern=["timeout"], decision="forbidden")
 
+prefix_rule(pattern=["gh", ["--version", "help"]], decision="allow")
+prefix_rule(pattern=["gh", "ruleset", "check"], decision="allow")
+prefix_rule(pattern=["gh", ["workflow", "release"], ["list", "view"]], decision="allow")
 prefix_rule(pattern=[["gh", "glab"], "repo", "view"], decision="allow")
 prefix_rule(pattern=[["gh", "glab"], ["label", "issue"], "list"], decision="allow")
 prefix_rule(pattern=[["gh", "glab"], "issue", "view"], decision="allow")

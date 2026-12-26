@@ -88,13 +88,14 @@ done
 [[ "$HOME/.codex/rules/dotfiles.rules" -ef "$root/agents/codex/rules/dotfiles.rules" ]] || fail 'missing Codex rules'
 
 commit=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-clients="opencode claude"
+other_clients=claude
 if command -v codex >/dev/null; then
   mkdir "$work/codex"
-  clients+=" codex"
+  other_clients+=" codex"
 else
   echo 'Skipped Codex rules: codex is not installed'
 fi
+clients="opencode $other_clients"
 check default 'git status'
 check allow 'agent-host-read github.com/a/b identity'
 check allow 'agent-host-read github.com/a/b issues'
@@ -112,6 +113,36 @@ check allow 'gh pr view 1'
 check allow 'glab mr note list 1'
 check allow 'gh repo view a/b --json defaultBranchRef'
 check allow 'glab repo view a/b -F json'
+
+# GitHub command discovery and repository reads
+check allow 'gh help'
+check allow 'gh help commands'
+check allow 'gh help api'
+check allow 'gh help pr merge'
+check allow 'gh help release create'
+check allow 'gh --version'
+check allow 'gh ruleset check --help'
+check allow 'gh ruleset check main -R github.com/a/b'
+check allow 'gh workflow list -R github.com/a/b --all'
+check allow 'gh workflow view --help'
+check allow 'gh workflow view ci.yml -R github.com/a/b --yaml'
+check allow 'gh release list -R github.com/a/b'
+check allow 'gh release view v1 -R github.com/a/b'
+for command in 'gh ruleset list' 'gh ruleset view'; do
+  check allow "$command --help" 'opencode claude'
+  check ask "$command --org example" opencode
+  check default "$command --org example" "$other_clients"
+  check ask "$command --help --org example" opencode
+  check default "$command --help --org example" "$other_clients"
+done
+check allow 'gh api --help' opencode
+check ask 'gh api --help' "$other_clients"
+check ask 'gh api --help repos/a/b -X DELETE'
+check ask 'gh workflow run ci.yml' opencode
+check default 'gh workflow run ci.yml' "$other_clients"
+check deny 'gh release create v1'
+
+# General API calls and public actions
 check ask 'gh api graphql -f query=read'
 check ask 'gh api graphql -f query=mutation'
 check ask 'gh api repos/a/b'

@@ -1,6 +1,8 @@
 # Git host operations
 
-Use GitHub (`gh`), GitLab (`glab`) or an equivalent configured integration.
+Use native GitHub (`gh`) or GitLab (`glab`) commands, or an equivalent
+configured integration. For GitHub command help, use `gh help <command>`
+(for example, `gh help api`).
 
 ## Rules
 
@@ -85,11 +87,12 @@ link and check status.
 
 Read all pages of relevant results, including thread comments. If data is
 missing or truncated, identify the gap and leave the assessment incomplete.
-On github.com and gitlab.com, `agent-host-read <host/owner/repo>` takes
-`labels`, `milestones` or `issues`. Filter the results with `jq` (GitHub
-issues include pull requests). On GitHub, `branch <name>` and `rules <name>`
+On github.com and gitlab.com, run the installed `agent-host-read <host/owner/repo>`
+with `labels`, `milestones` or `issues`. Filter the results with `jq`
+(GitHub issues include pull requests). On GitHub, `branch <name>` and `rules <name>`
 show branch protections. `checks <sha>` and `statuses <sha>` cover hosted
-commits. Use a verified client for other hosts. Keep general API access restricted.
+commits. Use a verified client for other hosts. Request direct API access
+when the commands and helper lack the data you need.
 
 | Operation | GitHub | GitLab |
 |---|---|---|
