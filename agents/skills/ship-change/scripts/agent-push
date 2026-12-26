@@ -123,15 +123,16 @@ fi
 spec=":$ref"
 if [[ -n "$new" ]]; then spec="$new^{commit}:$ref"; fi
 tracking="refs/remotes/$remote/${ref#refs/heads/}"
-previous=$(git rev-parse -q --verify "$tracking" || :)
+tracking_tip() { git rev-parse -q --verify "$tracking" || :; }
+previous=$(tracking_tip)
 # The lease compares the approved old ID on the server, including creation and deletion.
 network push --no-follow-tags --recurse-submodules=no --force-with-lease="$ref:$expected" "$url" "$spec"
 result=$(network ls-remote "$url" "$ref")
 [[ "$result" == "${new:+$new$'\t'$ref}" ]] || fail 'Cannot verify push'
 
-# A URL push skips Git's normal remote-tracking update.
+# Some Git versions update the tracking branch even when pushing by URL.
 if [[ $(git config --get-all "remote.$remote.fetch") == "+refs/heads/*:refs/remotes/$remote/*" &&
-      $(destination "$remote") == "$url" && "$previous" != "$new" ]]; then
+      $(destination "$remote") == "$url" && "$previous" != "$new" && $(tracking_tip) != "$new" ]]; then
   if [[ -n "$new" ]]; then
     git update-ref --no-deref "$tracking" "$new" "$previous"
   else

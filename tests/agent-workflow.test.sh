@@ -189,7 +189,15 @@ git commit -qm 'change after approval' --allow-empty
 reject push check "$approved" "$base"
 old=$approved
 approved=$(git rev-parse HEAD)
+# Simulate Git updating the tracking branch during a push by URL.
+mkdir -p .git/hooks
+cat > .git/hooks/pre-push <<'SH'
+#!/bin/sh
+git update-ref refs/remotes/test/fix/example HEAD
+SH
+chmod +x .git/hooks/pre-push
 feature "$old"
+rm .git/hooks/pre-push
 [[ $(git rev-parse refs/remotes/test/fix/example) == "$approved" ]] || fail 'stale feature tip'
 
 # Private files in commits and incoming branches
