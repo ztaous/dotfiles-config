@@ -1,3 +1,4 @@
+# Environment
 for dotfiles_bin in /opt/homebrew/opt/openjdk@25/bin "$HOME/.local/bin" \
     "$HOME/.local/share/dotfiles/java/bin" "$HOME/.local/share/dotfiles/editor/bin"; do
   [ "$dotfiles_bin" = "$HOME/.local/bin" ] || [ -d "$dotfiles_bin" ] || continue
@@ -14,6 +15,7 @@ case $- in
   *) return ;;
 esac
 
+# Shell history
 HISTCONTROL=ignoreboth:erasedups
 HISTSIZE=10000
 HISTFILESIZE=20000
@@ -32,6 +34,7 @@ case ";${PROMPT_COMMAND:-};" in
   *) PROMPT_COMMAND="sync_history${PROMPT_COMMAND:+; $PROMPT_COMMAND}" ;;
 esac
 
+# Prompt
 prompt_git_branch() {
   local branch
   branch="$(git symbolic-ref --quiet --short HEAD 2>/dev/null)" || return
@@ -41,6 +44,7 @@ prompt_git_branch() {
 PROMPT_DIRTRIM=3
 PS1='\[\e[32m\]\u@\h\[\e[0m\] \[\e[1;34m\]\w\[\e[0;35m\]$(prompt_git_branch)\[\e[0m\] \$ '
 
+# Fuzzy finder
 if command -v fzf >/dev/null 2>&1; then
   if fzf_init="$(fzf --bash 2>/dev/null)"; then
     eval "$fzf_init"
