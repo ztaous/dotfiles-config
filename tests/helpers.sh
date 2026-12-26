@@ -1,3 +1,4 @@
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 git_vars=$(git rev-parse --local-env-vars)
 while read -r name; do unset "$name"; done <<< "$git_vars"
 unset GIT_TEMPLATE_DIR

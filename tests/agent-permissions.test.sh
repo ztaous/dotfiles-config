@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
-. "$root/scripts/lib/checks.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/helpers.sh"
 fail() { echo "FAIL $1" >&2; exit 1; }
 
 new_home() {

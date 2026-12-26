@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-. "$root/scripts/lib/checks.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/helpers.sh"
 
 workflow() { bash "$root/agents/skills/plan-change/scripts/workflow.sh" "$@"; }
 push() { "$root/agents/skills/ship-change/scripts/agent-push" "$@"; }

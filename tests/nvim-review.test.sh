@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-. "$root/scripts/lib/checks.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/helpers.sh"
 export XDG_DATA_HOME="$work" XDG_STATE_HOME="$work" XDG_CONFIG_HOME="$work" XDG_CACHE_HOME="$work"
 export NVIM_LOG_FILE="$work/nvim.log" REVIEW_ROOT="$root/nvim"
 git init -q -b main "$work/repo"

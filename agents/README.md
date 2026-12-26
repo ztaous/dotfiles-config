@@ -78,7 +78,7 @@ Permission rules control which commands a client can run. Publishing a
 change requires explicit approval of the preview.
 
 Codex matches literal prefixes, so a Git option placed before the
-subcommand can change which rule applies. `./run.sh check` tests these
+subcommand can change which rule applies. `./run.sh test` checks these
 rules when Codex is installed.
 
 After an [update](../README.md#updates), `./run.sh refresh` reapplies

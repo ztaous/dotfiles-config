@@ -73,11 +73,14 @@ the configuration links and reapplies settings without installing packages.
 For a selective installation or new packages, replace `./run.sh refresh`
 with the original setup command.
 
-### Testing changes
+## Testing
 
-`./run.sh check` tests [setup and editor behavior](scripts/checks/) in
-temporary home directories and repositories. It requires Git, OpenSSH,
-Python 3, jq and Neovim.
+Run `./run.sh test` to check setup and recovery, Bash history, Git and SSH
+settings, Neovim review shortcuts and development workflows.
+
+The [tests](tests/) use temporary home directories and repositories to
+leave your configuration untouched. They require Git, OpenSSH, Python 3,
+jq and Neovim.
 
 ## Recovery
 

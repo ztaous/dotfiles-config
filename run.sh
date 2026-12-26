@@ -100,7 +100,7 @@ Selective setup
   $command agents        Install OpenCode, Claude Code, and Codex CLI and link their configuration.
   $command <target> ...  Configure one or more of format, git, bash, ssh, tmux, nvim.
 
-  $command check         Run repository checks without installing anything.
+  $command test          Run all tests without installing anything.
   $command --help        Show this help. The all target is an alias for core setup.
 EOF
 }
@@ -112,9 +112,9 @@ fi
 if [ "$#" -eq 1 ]; then
   case "$1" in
     -h|--help) usage; exit ;;
-    check)
-      for check in "$DOTFILES"/scripts/checks/*.sh; do
-        bash "$check"
+    test)
+      for suite in "$DOTFILES"/tests/*.test.sh; do
+        bash "$suite"
       done
       exit ;;
   esac

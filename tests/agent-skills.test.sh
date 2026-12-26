@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-root=${1:-"$(cd "$(dirname "$0")/../.." && pwd)/agents"}
+root=${1:-"$(cd "$(dirname "$0")/.." && pwd -P)/agents"}
 fail() {
   echo "FAIL ${1#"$root"/}: $2"
   exit 1
