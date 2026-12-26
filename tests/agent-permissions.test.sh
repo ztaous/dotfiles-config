@@ -2,7 +2,6 @@
 set -euo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/helpers.sh"
-fail() { echo "FAIL $1" >&2; exit 1; }
 
 new_home() {
   local tool

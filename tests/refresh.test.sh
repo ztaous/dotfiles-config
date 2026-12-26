@@ -2,7 +2,6 @@
 set -euo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/helpers.sh"
-fail() { echo "FAIL $1" >&2; exit 1; }
 refresh() { bash "$root/run.sh" refresh </dev/null > "$work/log" 2>&1; }
 
 unset GIT_CONFIG_GLOBAL

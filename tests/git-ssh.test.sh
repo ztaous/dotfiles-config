@@ -2,7 +2,7 @@
 set -euo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/helpers.sh"
-fail() { echo "FAIL: $1" >&2; exit 1; }
+
 if [ -e "$root/.git" ]; then
   files=$(git -C "$root" ls-files -- git ssh)
   [[ "$files" == $'git/README.md\ngit/config\ngit/gitlab\ngit/shared\nssh/config' ]] || fail 'review unexpected Git or SSH files'

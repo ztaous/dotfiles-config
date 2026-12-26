@@ -6,11 +6,11 @@ set -euo pipefail
 workflow() { bash "$root/agents/skills/plan-change/scripts/workflow.sh" "$@"; }
 push() { "$root/agents/skills/ship-change/scripts/agent-push" "$@"; }
 feature() { push feature test "$host" dev "$base" fix/example "$approved" "$@"; }
-fail() { echo "FAIL $1" >&2; exit 1; }
 reject() {
   if "$@" >/dev/null 2>&1; then fail "unexpected success: $*"; fi
 }
 
+# Private plans across worktrees
 git init -q -b main "$work/repo"
 cd "$work/repo"
 git config user.name Test
@@ -37,6 +37,8 @@ git check-ignore -q other
 git check-ignore -q design_plans/archive/example.md
 mkdir design_plans
 echo private > design_plans/example.md
+
+# Publication and integration
 base=$(git rev-parse dev)
 approved=$(git rev-parse HEAD)
 push check "$approved" "$base" >/dev/null
@@ -159,6 +161,7 @@ reject feature "$approved"
   git switch --no-overwrite-ignore -q fix/example
 )
 
+# Changed targets and history
 git -C "$work/linked" commit --allow-empty -qm 'advance parent'
 reject workflow guard dev "$base"
 base=$(git rev-parse dev)
@@ -188,6 +191,8 @@ old=$approved
 approved=$(git rev-parse HEAD)
 feature "$old"
 [[ $(git rev-parse refs/remotes/test/fix/example) == "$approved" ]] || fail 'stale feature tip'
+
+# Private files in commits and incoming branches
 git add -f design_plans/example.md
 reject workflow prepare
 git commit -qm 'private plan'

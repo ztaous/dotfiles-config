@@ -7,6 +7,8 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 export HOME="$work" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 
+fail() { echo "FAIL $1" >&2; exit 1; }
+
 terminal_setup() {
   python3 - "$root/run.sh" "$@" > "$work/log" <<'PY'
 import os, pty, subprocess, sys
