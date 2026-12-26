@@ -321,11 +321,9 @@ ssh-keygen -q -t ed25519 -N '' -C test -f "$HOME/.ssh/id_ed25519_git"
 setup refresh
 [[ -L "$HOME/.bashrc" && ! -L "$opencode" ]] || fail 'refresh activated optional agents'
 
-# Upgrade a partial installation with only the old OpenCode link
-ln -s "$root/agents/opencode/permissions.json" "$opencode"
-cmp "$opencode" "$root/agents/opencode/opencode.jsonc"
+ln -s "$root/agents/opencode/opencode.jsonc" "$opencode"
 setup refresh
-[[ $(readlink "$opencode") == "$root/agents/opencode/opencode.jsonc" ]] || fail 'old OpenCode link after refresh'
+[[ -L "$HOME/.config/opencode/AGENTS.md" ]] || fail 'missed installation with only the OpenCode link'
 
 setup agents
 rm "$HOME"/{.config/opencode/AGENTS.md,.claude/CLAUDE.md,.codex/AGENTS.md,.local/bin/agent-push}

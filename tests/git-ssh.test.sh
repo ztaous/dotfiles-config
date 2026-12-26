@@ -5,12 +5,12 @@ set -euo pipefail
 
 if [ -e "$root/.git" ]; then
   files=$(git -C "$root" ls-files -- git ssh)
-  [[ "$files" == $'git/README.md\ngit/config\ngit/gitlab\ngit/shared\nssh/config' ]] || fail 'review unexpected Git or SSH files'
+  [[ "$files" == $'git/README.md\ngit/config\ngit/gitlab\nssh/config' ]] || fail 'review unexpected Git or SSH files'
   if git -C "$root" grep -IlE 'users\.noreply\.(github|gitlab)\.com|BEGIN ([A-Z0-9]+ )*PRIVATE KEY' -- .; then
     fail 'personal address or private key in tracked files'
   fi
 fi
-for file in "$root"/git/{config,gitlab,shared}; do
+for file in "$root"/git/{config,gitlab}; do
   if git config --file "$file" --get-regexp '^user\.(name|email)$' >/dev/null; then
     fail 'personal Git settings in shared defaults'
   fi
@@ -28,7 +28,7 @@ mkdir -p "$repo/git" "$repo/ssh" "$repo/scripts"
 cp "$root/run.sh" "$repo/"
 cp -R "$root/scripts/configure" "$root/scripts/lib" "$repo/scripts/"
 cp "$root/ssh/config" "$repo/ssh/"
-cp "$root"/git/{config,gitlab,shared} "$repo/git/"
+cp "$root"/git/{config,gitlab} "$repo/git/"
 root=$repo
 cd "$work"
 
@@ -39,23 +39,6 @@ new_home() {
   mkdir -p "$HOME/.ssh" "$HOME/.config/git"
   ssh-keygen -q -t ed25519 -N '' -C test -f "$HOME/.ssh/id_ed25519_git"
 }
-
-# Upgrade existing Git includes
-for layout in home xdg; do
-  new_home "upgrade-$layout"
-  config="$HOME/.gitconfig"
-  if [ "$layout" = xdg ]; then config="$XDG_CONFIG_HOME/git/config"; fi
-  defaults="$(cd "$repo/git" && pwd -P)"
-  git config --file "$config" user.email default@example.invalid
-  git config --file "$config" include.path "$defaults/shared"
-  git config --file "$config" core.editor personal
-  [[ $(git config commit.gpgsign) == true ]] || fail 'lost signing before upgrade'
-  setup git
-  [[ $(git config --global --get-all include.path) == "$defaults/config" ]] || fail "missed $layout upgrade"
-  [[ $(git config --file "$config" --name-only --list) == $'user.email\ninclude.path\ncore.editor' ]] ||
-    fail 'reordered personal settings'
-  [[ $(git config core.editor) == personal && $(git config commit.gpgsign) == true ]] || fail 'lost settings on upgrade'
-done
 
 # Identity and signing
 new_home unattended

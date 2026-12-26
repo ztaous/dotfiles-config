@@ -19,11 +19,10 @@ for `git/config`. Setup uses `~/.config/git/config` by default and respects
 
 ### Existing configuration
 
-**Git.** `./run.sh refresh` and `./run.sh git` update the old `git/shared`
-include to `git/config`. Setup leaves existing includes in place when both
-global files exist or it finds custom includes or signing settings. To manage
-signing independently, remove the shared include with `git config --global --edit`
-before updating the repository.
+**Git.** Setup skips Git configuration when both global files exist or it
+finds custom includes or signing settings. To manage signing independently,
+remove the shared include with `git config --global --edit` and set your
+own signing options.
 
 **SSH.** The [shared configuration](../ssh/config) reads `~/.ssh/config.local`
 first so personal host settings take precedence. If setup stops because

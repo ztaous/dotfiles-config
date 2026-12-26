@@ -75,11 +75,9 @@ prepare_git() {
     keys=$(git config --file "$config" --name-only --list)
     if [ "$(grep -Fxc include.path <<< "$keys")" -eq 1 ]; then
       IFS= read -r -d '' include < <(git config --file "$config" --null --get include.path)
-      if [[ $include != */git/config && $include != */git/shared ]]; then
-        include=
-      elif [ "${include%/git/*}" != "$DOTFILES" ]; then
-        if [ "$1" = refresh ] && matches_move "${include%/git/*}"; then
-          old=${include%/git/*}
+      if [ "$include" != "$git_defaults" ]; then
+        if [[ $1 == refresh && $include == */git/config ]] && matches_move "${include%/git/config}"; then
+          old=${include%/git/config}
         else
           include=
         fi
@@ -144,10 +142,6 @@ setup_git() {
     if [ ! -e "$lab" ] && { $first || [ -n "$name$email" ]; }; then
       read -r -p 'GitLab email (optional): ' other
     fi
-  fi
-  if [ "$git_include" = "$DOTFILES/git/shared" ]; then
-    check_git_unchanged
-    git config --file "$config" --fixed-value include.path "$git_defaults" "$git_include"
   fi
   install_git_defaults "$config" "$name" "$email" "$first"
   if [ -n "$other" ]; then

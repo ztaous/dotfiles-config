@@ -23,7 +23,6 @@ agents_linked() {
     agent_link agents/AGENTS.md "$HOME/.claude/CLAUDE.md" ||
     agent_link agents/AGENTS.md "$HOME/.codex/AGENTS.md" ||
     agent_link agents/opencode/opencode.jsonc "$opencode_dir/opencode.jsonc" ||
-    moved_link agents/opencode/permissions.json "$opencode_dir/opencode.jsonc" ||
     agent_link agents/codex/rules/dotfiles.rules "$HOME/.codex/rules/dotfiles.rules" ||
     agent_link agents/skills/build-change "$HOME/.agents/skills/build-change"
 }
@@ -110,7 +109,7 @@ link_agents() {
   for src in "$DOTFILES/$commands"/*.md; do
     link "$commands/${src##*/}" "$destination/${src##*/}"
   done
-  link agents/opencode/opencode.jsonc .config/opencode/opencode.jsonc agents/opencode/permissions.json
+  link agents/opencode/opencode.jsonc .config/opencode/opencode.jsonc
   link agents/opencode/agents/reviewer.md .config/opencode/agents/reviewer.md
   link agents/opencode/agents/reviewer.md .config/opencode/agents/second-reviewer.md
   link agents/claude/agents/reviewer.md .claude/agents/reviewer.md
