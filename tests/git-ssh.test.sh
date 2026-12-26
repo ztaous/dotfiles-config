@@ -5,14 +5,16 @@ set -euo pipefail
 fail() { echo "FAIL: $1" >&2; exit 1; }
 if [ -e "$root/.git" ]; then
   files=$(git -C "$root" ls-files -- git ssh)
-  [[ "$files" == $'git/README.md\ngit/shared\nssh/config' ]] || fail 'review unexpected Git or SSH files'
+  [[ "$files" == $'git/README.md\ngit/config\ngit/gitlab\ngit/shared\nssh/config' ]] || fail 'review unexpected Git or SSH files'
   if git -C "$root" grep -IlE 'users\.noreply\.(github|gitlab)\.com|BEGIN ([A-Z0-9]+ )*PRIVATE KEY' -- .; then
     fail 'personal address or private key in tracked files'
   fi
 fi
-if git config --file "$root/git/shared" --get-regexp '^user\.(name|email)$' >/dev/null; then
-  fail 'personal Git settings in shared defaults'
-fi
+for file in "$root"/git/{config,gitlab,shared}; do
+  if git config --file "$file" --get-regexp '^user\.(name|email)$' >/dev/null; then
+    fail 'personal Git settings in shared defaults'
+  fi
+done
 awk '
   { sub(/#.*/, ""); gsub(/=/, " "); key = tolower($1) }
   key == "host" { for (i = 2; i <= NF; i++) if ($i != "github.com" && $i != "gitlab.com") exit 1 }
@@ -26,7 +28,7 @@ mkdir -p "$repo/git" "$repo/ssh" "$repo/scripts"
 cp "$root/run.sh" "$repo/"
 cp -R "$root/scripts/configure" "$root/scripts/lib" "$repo/scripts/"
 cp "$root/ssh/config" "$repo/ssh/"
-cp "$root/git/shared" "$repo/git/"
+cp "$root"/git/{config,gitlab,shared} "$repo/git/"
 root=$repo
 cd "$work"
 
@@ -38,6 +40,24 @@ new_home() {
   ssh-keygen -q -t ed25519 -N '' -C test -f "$HOME/.ssh/id_ed25519_git"
 }
 
+# Upgrade existing Git includes
+for layout in home xdg; do
+  new_home "upgrade-$layout"
+  config="$HOME/.gitconfig"
+  if [ "$layout" = xdg ]; then config="$XDG_CONFIG_HOME/git/config"; fi
+  defaults="$(cd "$repo/git" && pwd -P)"
+  git config --file "$config" user.email default@example.invalid
+  git config --file "$config" include.path "$defaults/shared"
+  git config --file "$config" core.editor personal
+  [[ $(git config commit.gpgsign) == true ]] || fail 'lost signing before upgrade'
+  setup git
+  [[ $(git config --global --get-all include.path) == "$defaults/config" ]] || fail "missed $layout upgrade"
+  [[ $(git config --file "$config" --name-only --list) == $'user.email\ninclude.path\ncore.editor' ]] ||
+    fail 'reordered personal settings'
+  [[ $(git config core.editor) == personal && $(git config commit.gpgsign) == true ]] || fail 'lost settings on upgrade'
+done
+
+# Identity and signing
 new_home unattended
 setup git
 grep -q 'user.email' "$work/log" || fail 'no identity guidance'
@@ -46,7 +66,7 @@ if git -C project var GIT_AUTHOR_IDENT >/dev/null 2>&1; then fail 'inherited ide
 
 new_home fresh
 rmdir "$XDG_CONFIG_HOME/git"
-before=$(git hash-object "$repo/git/shared")
+before=$(git hash-object "$repo"/git/*)
 terminal_setup $'Test User\ndefault@example.invalid\nlab@example.invalid' git
 config="$HOME/.config/git/config"
 [[ ! -e "$HOME/.gitconfig" && -f "$config" && ! -L "$config" ]] || fail 'unexpected global config'
@@ -59,7 +79,7 @@ cp "$config" "$work/first"
 terminal_setup '' git
 cmp "$config" "$work/first"
 if grep -q 'email:' "$work/log"; then fail 'repeated identity prompt'; fi
-[[ $(git hash-object "$repo/git/shared") == "$before" ]] || fail 'tracked settings changed'
+[[ $(git hash-object "$repo"/git/*) == "$before" ]] || fail 'tracked settings changed'
 [[ $(git -C project config core.editor) == custom ]] || fail 'local override lost'
 [[ $(git -C project config merge.conflictStyle) == zdiff3 ]] || fail 'missing defaults'
 git -C project remote add origin git@github.com:group/project.git
@@ -85,9 +105,9 @@ git -C project cat-file commit HEAD | grep -q '^gpgsig -----BEGIN SSH SIGNATURE'
 git -C project config --unset user.email
 git -C project remote remove mirror
 git -C project remote remove origin
-git config --file "$repo/git/shared" merge.conflictStyle diff3
+git config --file "$repo/git/config" merge.conflictStyle diff3
 [[ $(git config merge.conflictStyle) == diff3 ]] || fail 'shared settings did not update'
-git config --file "$repo/git/shared" merge.conflictStyle zdiff3
+git config --file "$repo/git/config" merge.conflictStyle zdiff3
 git config --global --unset core.editor
 git config --file "$XDG_CONFIG_HOME/git/config" core.editor personal
 setup git
@@ -95,6 +115,7 @@ setup git
 [[ $(git config core.editor) == personal ]] || fail 'shared editor overrides personal settings'
 [[ $(git config --get-all merge.conflictStyle) == zdiff3 ]] || fail 'repeated shared defaults'
 
+# Existing global settings
 new_home existing
 git config --global user.name Existing
 git config --global core.editor custom
@@ -133,7 +154,7 @@ for key in gpg.openpgp.program tag.forceSignAnnotated push.gpgSign; do
 done
 
 new_home partial
-git config --global include.path "$(cd "$repo" && pwd -P)/git/shared"
+git config --global include.path "$(cd "$repo" && pwd -P)/git/config"
 git config --global user.name Existing
 terminal_setup $'default@example.invalid\nlab@example.invalid' git
 git -C project remote add origin git@gitlab.com:group/project.git
@@ -169,6 +190,7 @@ ln -s "$work/first" "$HOME/.gitconfig"
 if setup git 2>/dev/null; then fail 'accepted foreign link'; fi
 [[ -L "$HOME/.gitconfig" ]] || fail 'replaced foreign link'
 
+# SSH keys and personal hosts
 new_home ssh
 printf 'Host test-host\n    HostName example.invalid\n' > "$HOME/.ssh/config.local"
 cp "$HOME/.ssh/config.local" "$work/hosts"

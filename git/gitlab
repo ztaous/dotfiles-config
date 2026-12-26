@@ -1,0 +1,21 @@
+# SSH
+[includeIf "hasconfig:remote.*.url:git@gitlab.com:*/**"]
+	path = ~/.config/git/gitlab
+[includeIf "hasconfig:remote.*.url:gitlab.com:*/**"]
+	path = ~/.config/git/gitlab
+[includeIf "hasconfig:remote.*.url:ssh://git@gitlab.com/**"]
+	path = ~/.config/git/gitlab
+[includeIf "hasconfig:remote.*.url:ssh://git@gitlab.com:22/**"]
+	path = ~/.config/git/gitlab
+[includeIf "hasconfig:remote.*.url:ssh://git@altssh.gitlab.com:443/**"]
+	path = ~/.config/git/gitlab
+
+# HTTPS
+[includeIf "hasconfig:remote.*.url:https://gitlab.com/**"]
+	path = ~/.config/git/gitlab
+[includeIf "hasconfig:remote.*.url:https://gitlab.com:443/**"]
+	path = ~/.config/git/gitlab
+[includeIf "hasconfig:remote.*.url:https://*@gitlab.com/**"]
+	path = ~/.config/git/gitlab
+[includeIf "hasconfig:remote.*.url:https://*@gitlab.com:443/**"]
+	path = ~/.config/git/gitlab

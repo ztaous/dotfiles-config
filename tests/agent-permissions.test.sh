@@ -312,7 +312,7 @@ XDG_CONFIG_HOME="$HOME/custom" expect_conflict XDG_CONFIG_HOME
 )
 mkdir -p "$HOME/.ssh" "$work/checkout/git"
 cp -R "$root"/{run.sh,.editorconfig,.clang-format,agents,bash,nvim,scripts,ssh,tmux} "$work/checkout/"
-cp "$root/git/shared" "$work/checkout/git/"
+cp "$root"/git/{config,gitlab} "$work/checkout/git/"
 root=$(cd "$work/checkout" && pwd -P)
 ssh-keygen -q -t ed25519 -N '' -C test -f "$HOME/.ssh/id_ed25519_git"
 setup refresh

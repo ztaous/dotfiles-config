@@ -1,6 +1,6 @@
 # Git and SSH
 
-The [shared Git configuration](shared) enables SSH commit signing, uses
+The [shared Git configuration](config) enables SSH commit signing, uses
 Neovim for commit messages and adds `git logline` for a graph of all branches.
 Merge conflicts use `zdiff3`, which shows the common ancestor alongside
 the two versions.
@@ -10,18 +10,20 @@ the two versions.
 The [default installation](../README.md#setup) includes Git and SSH.
 For just these two tools, run `./run.sh git ssh` from the repository root.
 The installer asks for a name and email address if either is missing,
-along with an optional email address for GitLab.com.
+along with an optional email address for GitLab.com. Use the private commit
+addresses from GitHub and GitLab to keep your personal email off commits.
 
 The global Git configuration holds the name, default email and an `include`
-for `git/shared`. Setup uses `~/.config/git/config` by default and respects
+for `git/config`. Setup uses `~/.config/git/config` by default and respects
 `XDG_CONFIG_HOME`. It also recognizes an existing `~/.gitconfig`.
 
 ### Existing configuration
 
-**Git.** Setup skips the shared defaults when both global files exist
-or when it finds custom includes or signing settings. An existing
-`git/shared` include stays active. To manage signing independently, remove
-that include with `git config --global --edit` before updating the repository.
+**Git.** `./run.sh refresh` and `./run.sh git` update the old `git/shared`
+include to `git/config`. Setup leaves existing includes in place when both
+global files exist or it finds custom includes or signing settings. To manage
+signing independently, remove the shared include with `git config --global --edit`
+before updating the repository.
 
 **SSH.** The [shared configuration](../ssh/config) reads `~/.ssh/config.local`
 first so personal host settings take precedence. If setup stops because
@@ -33,7 +35,7 @@ move the original `config` aside before retrying.
 
 Run `./run.sh refresh` from the new directory to restore the configuration.
 
-If setup stops, update any [`git/shared`](shared) include that still
+If setup stops, update any [shared include](config) that still
 points to the old repository. Remove a broken SSH link only if
 `readlink ~/.ssh/config` shows the old `ssh/config` path.
 
@@ -46,9 +48,9 @@ git var GIT_AUTHOR_IDENT
 git config --show-origin --get-all user.email
 ```
 
-The default email comes before the `git/shared` include so the optional
+The default email comes before the `git/config` include so the optional
 address in `~/.config/git/gitlab` can override it. The override applies
-when **any remote** matches a [GitLab.com URL](shared), even if the
+when **any remote** matches a [GitLab.com URL](gitlab), even if the
 repository uses GitHub as `origin` and GitLab only as a mirror.
 
 A repository's own address takes precedence over both, which is useful

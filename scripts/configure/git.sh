@@ -1,6 +1,12 @@
+git_defaults="$DOTFILES/git/config"
+git_xdg="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
+gitlab_config="$HOME/.config/git/gitlab"
+git_config=
+git_include=
+
 check_git_config() {
   local file
-  for file in "$HOME/.gitconfig" "${XDG_CONFIG_HOME:-$HOME/.config}/git/config" "$HOME/.config/git/gitlab"; do
+  for file in "$HOME/.gitconfig" "$git_xdg" "$gitlab_config"; do
     case "$file" in "$HOME"/*) check_parent "$file" ;; esac
     if [ -L "$file" ] || { [ -e "$file" ] && [ ! -f "$file" ]; }; then
       echo "Keep your personal Git settings in a regular file at $file before retrying." >&2
@@ -28,13 +34,11 @@ install_git_defaults() (
   fi
   if [ -n "$name" ]; then git config --file "$staged" user.name "$name"; fi
   if [ -n "$email" ]; then git config --file "$staged" user.email "$email"; fi
-  if $first; then git config --file "$staged" include.path "$DOTFILES/git/shared"; fi
+  if $first; then git config --file "$staged" include.path "$git_defaults"; fi
   if [ -f "$config" ]; then cat "$staged.rest" >> "$staged"; fi
   git config --file "$staged" --list >/dev/null
   mv -f "$staged" "$config"
 )
-
-git_config=
 
 matches_move() {
   local old=$1
@@ -49,8 +53,7 @@ has_custom_git_settings() {
 }
 
 prepare_git() {
-  local config="${XDG_CONFIG_HOME:-$HOME/.config}/git/config" lab="$HOME/.config/git/gitlab"
-  local keys= include= old= first=true
+  local config=$git_xdg lab=$gitlab_config keys= include= old=
   check_git_config
   if [ "${GIT_CONFIG_GLOBAL+x}" ]; then
     next_steps+=$'\n  - Git defaults skipped: GIT_CONFIG_GLOBAL overrides the global configuration.'
@@ -71,27 +74,31 @@ prepare_git() {
   if [ -f "$config" ]; then
     keys=$(git config --file "$config" --name-only --list)
     if [ "$(grep -Fxc include.path <<< "$keys")" -eq 1 ]; then
-      include=$(git config --file "$config" --get include.path)
+      IFS= read -r -d '' include < <(git config --file "$config" --null --get include.path)
+      if [[ $include != */git/config && $include != */git/shared ]]; then
+        include=
+      elif [ "${include%/git/*}" != "$DOTFILES" ]; then
+        if [ "$1" = refresh ] && matches_move "${include%/git/*}"; then
+          old=${include%/git/*}
+        else
+          include=
+        fi
+      fi
     fi
-    if [ "$include" = "$DOTFILES/git/shared" ]; then
-      first=false
-    elif [[ $1 == refresh && $include == */git/shared ]] && matches_move "${include%/git/shared}"; then
-      old=${include%/git/shared}
-      first=false
-    fi
-    if has_custom_git_settings "$keys" || { $first && grep -Fxq include.path <<< "$keys"; }; then
-      next_steps+=$'\n  - Git setup skipped: existing includes or signing settings. Check any active git/shared include. See git/README.md.'
+    if has_custom_git_settings "$keys" || { [ -z "$include" ] && grep -Fxq include.path <<< "$keys"; }; then
+      next_steps+=$'\n  - Git setup skipped: existing includes or signing settings. Check the active include. See git/README.md.'
       return
     elif [ "$(grep -Fxc user.email <<< "$keys")" -gt 1 ] || [[ "$keys" == *include.path*user.email* ]]; then
       next_steps+=$'\n  - Git setup skipped: keep one default user.email before the shared include.'
       return
     fi
   fi
-  if $first && [ -f "$lab" ] && [ "$(git config --file "$lab" --name-only --list)" != user.email ]; then
+  if [ -z "$include" ] && [ -f "$lab" ] && [ "$(git config --file "$lab" --name-only --list)" != user.email ]; then
     next_steps+=$'\n  - Git defaults skipped: expected only user.email in ~/.config/git/gitlab.'
     return
   fi
   git_config=$config
+  git_include=$include
   git_original=$(path_id "$config")
   previous_root=$old
 }
@@ -105,7 +112,7 @@ check_git_unchanged() {
 }
 
 finish_move() (
-  local ssh="$HOME/.ssh/config" old="$previous_root/git/shared" new="$DOTFILES/git/shared" stage
+  local ssh="$HOME/.ssh/config" old=$git_include new=$git_defaults stage
   check_parent "$ssh"
   stage=$(mktemp -d "$HOME/.ssh/.setup.XXXXXX")
   trap 'rm -rf -- "$stage"' EXIT
@@ -127,16 +134,20 @@ finish_move() (
 )
 
 setup_git() {
-  local config=$git_config lab="$HOME/.config/git/gitlab" name= email= other= first=true
+  local config=$git_config lab=$gitlab_config name= email= other= first=true
   [ -n "$config" ] || return 0
   check_git_unchanged
-  if git config --file "$config" --get include.path >/dev/null; then first=false; fi
+  if [ -n "$git_include" ]; then first=false; fi
   if [ -t 0 ] && [ "$1" != refresh ]; then
-    git config --file "$config" --get user.name >/dev/null || read -r -p 'Commit name: ' name
+    git config --file "$config" --get user.name >/dev/null || read -r -p 'Name: ' name
     git config --file "$config" --get user.email >/dev/null || read -r -p 'Default email: ' email
     if [ ! -e "$lab" ] && { $first || [ -n "$name$email" ]; }; then
       read -r -p 'GitLab email (optional): ' other
     fi
+  fi
+  if [ "$git_include" = "$DOTFILES/git/shared" ]; then
+    check_git_unchanged
+    git config --file "$config" --fixed-value include.path "$git_defaults" "$git_include"
   fi
   install_git_defaults "$config" "$name" "$email" "$first"
   if [ -n "$other" ]; then

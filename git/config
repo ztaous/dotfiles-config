@@ -1,0 +1,21 @@
+[user]
+	useConfigOnly = true
+	signingKey = ~/.ssh/id_ed25519_git.pub
+
+[gpg]
+	format = ssh
+
+[commit]
+	gpgSign = true
+
+[core]
+	editor = nvim
+
+[merge]
+	conflictStyle = zdiff3
+
+[alias]
+	logline = log --all --decorate --oneline --graph
+
+[include]
+	path = gitlab
