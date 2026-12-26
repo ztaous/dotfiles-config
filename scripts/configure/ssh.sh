@@ -27,8 +27,9 @@ create_ssh_key() {
 
 link_ssh() {
   local config="$HOME/.ssh/config"
+  if moved_link ssh/config "$config"; then return 0; fi
   if [ -L "$config" ] && [ ! -e "$config" ]; then
-    echo "Broken SSH link: $config. Check its destination before removing it. See README.md, Recovery." >&2
+    echo "Broken SSH link: $config. Check its destination before removing it. See git/README.md, Moving the repository." >&2
     return 1
   fi
   if [ -e "$config" ] && [ ! "$config" -ef "$DOTFILES/ssh/config" ]; then

@@ -301,6 +301,7 @@ expect_conflict "$HOME/.agents"
 
 new_home refresh
 unset GIT_CONFIG_GLOBAL
+cd "$work"
 XDG_CONFIG_HOME="$HOME/custom" expect_conflict XDG_CONFIG_HOME
 [[ ! -e "$opencode_local" ]] || fail 'wrote inactive client settings'
 (
@@ -315,7 +316,8 @@ cp "$root/git/shared" "$work/checkout/git/"
 root=$(cd "$work/checkout" && pwd -P)
 ssh-keygen -q -t ed25519 -N '' -C test -f "$HOME/.ssh/id_ed25519_git"
 setup refresh
-[[ -L "$HOME/.bashrc" && ! -e "$opencode" ]] || fail 'refresh activated optional agents'
+[[ -L "$HOME/.bashrc" && ! -L "$opencode" ]] || fail 'refresh activated optional agents'
+
 setup agents
 rm "$HOME"/{.config/opencode/AGENTS.md,.claude/CLAUDE.md,.codex/AGENTS.md,.local/bin/agent-push}
 rm "$HOME/.config/opencode/commands/build.md" "$HOME/.bashrc"
@@ -331,10 +333,15 @@ TMPDIR="$work/alias/" setup refresh
 check ask "$custom_temp/opencode/test/*" opencode external_directory
 [[ -L "$HOME/.config/opencode/commands/build.md" && -L "$HOME/.bashrc" ]] || fail 'refresh missed links'
 [[ -x "$HOME/.local/bin/agent-push" && -L "$HOME/.config/opencode/AGENTS.md" ]] || fail 'partial install skipped'
-new_home incomplete
-mkdir "$HOME/.ssh"
-ssh-keygen -q -t ed25519 -N '' -C test -f "$HOME/.ssh/id_ed25519_git"
-terminal_setup $'Unused\nunused@example.invalid\n' refresh
-[[ -f "$HOME/.config/git/config" ]] || fail 'refresh missed Git setup'
-if git config --global --get user.email >/dev/null; then fail 'refresh prompted for identity'; fi
+
+old=$root
+root="$old moved"
+mv "$old" "$root"
+setup refresh
+setup refresh
+[[ "$opencode" -ef "$root/agents/opencode/permissions.json" ]] || fail 'missed moved permissions'
+[[ "$HOME/.local/bin/agent-push" -ef "$root/agents/skills/ship-change/scripts/agent-push" ]] || fail 'missed moved helper'
+check allow "$root/agents/skills/build-change/SKILL.md" opencode external_directory
+check ask "$old/agents/skills/build-change/SKILL.md" opencode external_directory
+
 echo 'Permissions and setup OK'

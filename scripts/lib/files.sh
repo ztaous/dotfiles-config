@@ -2,6 +2,16 @@ sources=()
 destinations=()
 originals=()
 conflicts=()
+previous_root=
+
+broken_link_to() {
+  # Command substitution strips trailing newlines, which can be part of a link target.
+  [[ -L $1 && ! -e $1 && $(readlink -n "$1" && printf .) == "$2." ]]
+}
+
+moved_link() {
+  [ -n "$previous_root" ] && broken_link_to "$2" "$previous_root/$1"
+}
 
 check_parent() {
   local parent=${1%/*}
@@ -37,7 +47,7 @@ link() {
   check_parent "$dst"
   if [ "$dst" -ef "$src" ]; then return 0; fi
   original=$(path_id "$dst")
-  if [ -n "$original" ]; then
+  if [ -n "$original" ] && ! moved_link "$1" "$dst"; then
     if [ -d "$dst" ] && [ ! -L "$dst" ]; then
       case "$DOTFILES/" in
         "$(cd "$dst" && pwd -P)"/*) echo "Checkout is inside $dst. Move it before setup." >&2; return 1 ;;
@@ -73,7 +83,9 @@ install_links() {
       return 1
     fi
     mkdir -p "${dst%/*}"
-    if [ -n "${originals[i]}" ]; then rm -rf -- "$dst"; fi
+    if [ -n "${originals[i]}" ]; then
+      if [ -L "$dst" ]; then rm -- "$dst"; else rm -rf -- "$dst"; fi
+    fi
     ln -s "${sources[i]}" "$dst"
   done
 }

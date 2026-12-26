@@ -34,9 +34,23 @@ install_git_defaults() (
   mv -f "$staged" "$config"
 )
 
-setup_git() {
+git_config=
+
+matches_move() {
+  local old=$1
+  [[ $old == /* && $old != *$'\n'* && ! -e $old && ! -L $old ]] &&
+    broken_link_to "$HOME/.ssh/config" "$old/ssh/config"
+}
+
+has_custom_git_settings() {
+  grep -Eq -e '^includeif\.' -e '^user\.signingkey$' \
+    -e '^gpg\.(format|([^.]+\.)?program|ssh\.defaultkeycommand)$' \
+    -e '^((commit|tag|push)\.gpgsign|tag\.forcesignannotated)$' <<< "$1"
+}
+
+prepare_git() {
   local config="${XDG_CONFIG_HOME:-$HOME/.config}/git/config" lab="$HOME/.config/git/gitlab"
-  local keys= name= email= other= first=true
+  local keys= include= old= first=true
   check_git_config
   if [ "${GIT_CONFIG_GLOBAL+x}" ]; then
     next_steps+=$'\n  - Git defaults skipped: GIT_CONFIG_GLOBAL overrides the global configuration.'
@@ -56,13 +70,16 @@ setup_git() {
   fi
   if [ -f "$config" ]; then
     keys=$(git config --file "$config" --name-only --list)
-    if [ "$(git config --file "$config" --get-all include.path)" = "$DOTFILES/git/shared" ]; then
+    if [ "$(grep -Fxc include.path <<< "$keys")" -eq 1 ]; then
+      include=$(git config --file "$config" --get include.path)
+    fi
+    if [ "$include" = "$DOTFILES/git/shared" ]; then
+      first=false
+    elif [[ $1 == refresh && $include == */git/shared ]] && matches_move "${include%/git/shared}"; then
+      old=${include%/git/shared}
       first=false
     fi
-    if grep -Eq -e '^includeif\.' -e '^user\.signingkey$' \
-      -e '^gpg\.(format|([^.]+\.)?program|ssh\.defaultkeycommand)$' \
-      -e '^((commit|tag|push)\.gpgsign|tag\.forcesignannotated)$' <<< "$keys" ||
-      { $first && grep -Fxq include.path <<< "$keys"; }; then
+    if has_custom_git_settings "$keys" || { $first && grep -Fxq include.path <<< "$keys"; }; then
       next_steps+=$'\n  - Git setup skipped: existing includes or signing settings. Check any active git/shared include. See git/README.md.'
       return
     elif [ "$(grep -Fxc user.email <<< "$keys")" -gt 1 ] || [[ "$keys" == *include.path*user.email* ]]; then
@@ -74,10 +91,49 @@ setup_git() {
     next_steps+=$'\n  - Git defaults skipped: expected only user.email in ~/.config/git/gitlab.'
     return
   fi
+  git_config=$config
+  git_original=$(path_id "$config")
+  previous_root=$old
+}
 
+check_git_unchanged() {
+  check_git_config
+  if [ "$(path_id "$git_config")" != "$git_original" ]; then
+    echo "Git settings changed during setup. Retry setup." >&2
+    return 1
+  fi
+}
+
+finish_move() (
+  local ssh="$HOME/.ssh/config" old="$previous_root/git/shared" new="$DOTFILES/git/shared" stage
+  check_parent "$ssh"
+  stage=$(mktemp -d "$HOME/.ssh/.setup.XXXXXX")
+  trap 'rm -rf -- "$stage"' EXIT
+  ln -s "$DOTFILES/ssh/config" "$stage/config"
+  check_git_unchanged
+  if ! matches_move "$previous_root" ||
+     ! git config --file "$git_config" --fixed-value --get include.path "$old" >/dev/null; then
+    echo "Previous installation changed during setup. Retry setup." >&2
+    return 1
+  fi
+  git config --file "$git_config" --fixed-value include.path "$new" "$old"
+  if ! matches_move "$previous_root" || ! mv -f "$stage/config" "$ssh"; then
+    check_git_config
+    git config --file "$git_config" --fixed-value --get include.path "$new" >/dev/null
+    git config --file "$git_config" --fixed-value include.path "$old" "$new"
+    echo "Could not update the SSH link. Retry setup." >&2
+    return 1
+  fi
+)
+
+setup_git() {
+  local config=$git_config lab="$HOME/.config/git/gitlab" name= email= other= first=true
+  [ -n "$config" ] || return 0
+  check_git_unchanged
+  if git config --file "$config" --get include.path >/dev/null; then first=false; fi
   if [ -t 0 ] && [ "$1" != refresh ]; then
-    if ! grep -Fxq user.name <<< "$keys"; then read -r -p 'Commit name: ' name; fi
-    if ! grep -Fxq user.email <<< "$keys"; then read -r -p 'Default email: ' email; fi
+    git config --file "$config" --get user.name >/dev/null || read -r -p 'Commit name: ' name
+    git config --file "$config" --get user.email >/dev/null || read -r -p 'Default email: ' email
     if [ ! -e "$lab" ] && { $first || [ -n "$name$email" ]; }; then
       read -r -p 'GitLab email (optional): ' other
     fi

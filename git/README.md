@@ -29,6 +29,14 @@ first so personal host settings take precedence. If setup stops because
 directory. If `config.local` already exists, merge the entries there and
 move the original `config` aside before retrying.
 
+### Moving the repository
+
+Run `./run.sh refresh` from the new directory to restore the configuration.
+
+If setup stops, update any [`git/shared`](shared) include that still
+points to the old repository. Remove a broken SSH link only if
+`readlink ~/.ssh/config` shows the old `ssh/config` path.
+
 ## Commit identity
 
 To check which identity Git will use, run these commands in the project:

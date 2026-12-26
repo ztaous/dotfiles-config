@@ -13,9 +13,8 @@ The installer supports macOS on Apple Silicon, Debian 13+, Ubuntu 24.04+,
 Fedora and Arch Linux. It requires Git and, on macOS, the Command Line Tools
 for Xcode (`xcode-select --install`).
 
-Setup creates symbolic links to the repository, so choose a permanent
-location for the clone. Keep it outside `~/.config`, the directory used
-for the tmux and Neovim links.
+Setup creates symbolic links to the repository. Keep the clone outside
+`~/.config`, where setup places the tmux and Neovim links.
 
 ```sh
 git clone https://github.com/ztaous/dotfiles-config.git
@@ -70,29 +69,18 @@ git merge --ff-only --no-overwrite-ignore FETCH_HEAD &&
 
 The merge stops if it would overwrite an ignored file. `refresh` restores
 the configuration links and reapplies settings without installing packages.
-For a selective installation or new packages, replace `./run.sh refresh`
-with the original setup command.
+Run it from the new directory after
+[moving the repository](git/README.md#moving-the-repository).
+
+For a selective installation or new packages, use the original setup
+command instead of `./run.sh refresh`.
 
 ## Testing
 
 Run `./run.sh test` to check setup and recovery, Bash history, Git and SSH
-settings, Neovim review shortcuts and development workflows.
+settings, Neovim review shortcuts and development workflows. To run one
+suite, call it directly, for example `./tests/refresh.test.sh`.
 
 The [tests](tests/) use temporary home directories and repositories to
 leave your configuration untouched. They require Git, OpenSSH, Python 3,
 jq and Neovim.
-
-## Recovery
-
-Moving the repository breaks the configuration links. The simplest fix is
-to move it back. To keep the new location, update the references to the old
-directory before running setup again:
-
-1. Run `git config --global --edit` and look for an `[include]` entry
-   pointing to the old [`git/shared`](git/shared) file. Change that path
-   to the new one.
-2. Setup stops at a broken SSH link. Check its destination with
-   `readlink ~/.ssh/config`. Remove the broken link only if it points
-   to `ssh/config` in the old directory.
-
-Rerun the original setup command from the new directory to recreate the links.

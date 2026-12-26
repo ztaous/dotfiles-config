@@ -14,13 +14,17 @@ claude_rules="$DOTFILES/agents/claude/permissions.json"
 opencode_dir="$HOME/.config/opencode"
 opencode_settings="$opencode_dir/opencode.json"
 
+agent_link() {
+  [ "$2" -ef "$DOTFILES/$1" ] || moved_link "$1" "$2"
+}
+
 agents_linked() {
-  [[ "$opencode_dir/AGENTS.md" -ef "$DOTFILES/agents/AGENTS.md" ||
-     "$HOME/.claude/CLAUDE.md" -ef "$DOTFILES/agents/AGENTS.md" ||
-     "$HOME/.codex/AGENTS.md" -ef "$DOTFILES/agents/AGENTS.md" ||
-     "$opencode_dir/opencode.jsonc" -ef "$DOTFILES/agents/opencode/permissions.json" ||
-     "$HOME/.codex/rules/dotfiles.rules" -ef "$DOTFILES/agents/codex/rules/dotfiles.rules" ||
-     "$HOME/.agents/skills/build-change" -ef "$DOTFILES/agents/skills/build-change" ]]
+  agent_link agents/AGENTS.md "$opencode_dir/AGENTS.md" ||
+    agent_link agents/AGENTS.md "$HOME/.claude/CLAUDE.md" ||
+    agent_link agents/AGENTS.md "$HOME/.codex/AGENTS.md" ||
+    agent_link agents/opencode/permissions.json "$opencode_dir/opencode.jsonc" ||
+    agent_link agents/codex/rules/dotfiles.rules "$HOME/.codex/rules/dotfiles.rules" ||
+    agent_link agents/skills/build-change "$HOME/.agents/skills/build-change"
 }
 
 check_agent_settings() {

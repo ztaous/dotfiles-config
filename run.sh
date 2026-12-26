@@ -129,8 +129,6 @@ for target in "$@"; do
       case "$target" in
         all) targets+=" packages" ;;
         workstation) targets+=" packages agents" ;;
-        refresh)
-          if agents_linked; then targets+=" agents"; fi ;;
       esac ;;
     packages|format|git|bash|ssh|tmux|nvim|agents) targets+=" $target" ;;
     *) echo "unknown target: $target" >&2; usage >&2; exit 1 ;;
@@ -144,6 +142,9 @@ if selected agents || selected tmux || selected nvim; then
   fi
 fi
 setup_heading "Setup"
+if selected git || selected ssh; then check_parent "$HOME/.ssh/config"; fi
+if selected git; then prepare_git "$1"; fi
+if [ "$1" = refresh ] && agents_linked; then targets+=" agents"; fi
 if selected format; then
   link .editorconfig .editorconfig
   link .clang-format .clang-format
@@ -151,8 +152,6 @@ fi
 if selected bash; then link_bash; fi
 if selected tmux; then link tmux/tmux.conf .config/tmux/tmux.conf; fi
 if selected nvim; then link nvim .config/nvim; fi
-if selected git || selected ssh; then check_parent "$HOME/.ssh/config"; fi
-if selected git; then check_git_config; fi
 if selected ssh; then link_ssh; fi
 if selected agents; then link_agents; fi
 confirm_replacements
@@ -168,6 +167,8 @@ if selected ssh; then
   chmod go-w "$DOTFILES/ssh/config"
 fi
 install_links
+# A retry needs both the Git include and the SSH link to identify the old checkout.
+if [ -n "$previous_root" ]; then finish_move; fi
 if selected agents; then install_agent_settings; fi
 if [ "$1" = workstation ]; then
   prepare_next_steps
