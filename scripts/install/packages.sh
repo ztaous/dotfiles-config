@@ -26,13 +26,67 @@ require_editor_versions() {
   editor_version_at_least tree-sitter 26 1 || { echo "setup requires Tree-sitter CLI 0.26.1 or newer on PATH" >&2; return 1; }
 }
 
-install_linux_editor_tools() (
-  local editor_dir="$1" neovim_version=0.12.7 tree_sitter_version=0.26.11
-  local neovim_arch arch neovim_checksum tree_sitter_checksum stage release
-  local node_version=24.24.0 node_checksum node_needed=false
-  local bin native_path=":$PATH:" neovim_needed=false tree_sitter_needed=false used_release=
+install_editor_node() {
+  local dir=$1 stage=$2 arch=$3 version=24.24.0 checksum
+  local release="$dir/node-$version" archive="node-v$version-linux-$arch"
+  case "$arch" in
+    x64)   checksum=dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937 ;;
+    arm64) checksum=b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8 ;;
+  esac
+  if ! editor_node "$release/bin/node" || [ ! -x "$release/bin/npm" ]; then
+    echo "  Installing Node.js $version for Neovim"
+    download_verified "https://nodejs.org/dist/v$version/$archive.tar.gz" "$checksum" "$stage/node.tar.gz"
+    tar -xzf "$stage/node.tar.gz" -C "$stage"
+    editor_node "$stage/$archive/bin/node"
+    test -x "$stage/$archive/bin/npm"
+    rm -rf -- "$release"
+    mv -T "$stage/$archive" "$release"
+  fi
+  ln -sfnT "$release" "$dir/node"
+}
 
-  for bin in "$editor_dir/bin" "$editor_dir/node/bin"; do
+install_neovim() {
+  local dir=$1 stage=$2 arch=$3 version=0.12.7 checksum
+  local release="$dir/neovim-$version" archive="nvim-linux-$arch"
+  case "$arch" in
+    x86_64) checksum=bb488a65a18b75c4bf35f128ac91b962eab845ba0e89685f33609b70f6090a12 ;;
+    arm64)  checksum=30a7b798b35426f6d3197c6b780f6f3860125c14f8cc12d10df1d43e60aee4eb ;;
+  esac
+  if [ ! -d "$release/share/nvim/runtime" ] || ! editor_version_at_least "$release/bin/nvim" 12 0; then
+    echo "  Installing Neovim $version"
+    download_verified "https://github.com/neovim/neovim/releases/download/v$version/$archive.tar.gz" \
+      "$checksum" "$stage/neovim.tar.gz"
+    tar -xzf "$stage/neovim.tar.gz" -C "$stage"
+    editor_version_at_least "$stage/$archive/bin/nvim" 12 0
+    rm -rf -- "$release"
+    mv -T "$stage/$archive" "$release"
+  fi
+  # Keep the executable with its bundled runtime.
+  ln -s "$release/bin/nvim" "$stage/nvim"
+  mv -Tf "$stage/nvim" "$dir/bin/nvim"
+}
+
+install_tree_sitter() {
+  local dir=$1 stage=$2 arch=$3 version=0.26.11 checksum
+  if [[ $("$dir/bin/tree-sitter" --version 2>/dev/null) == "tree-sitter $version"* ]]; then return; fi
+  case "$arch" in
+    x64)   checksum=8dac3c89bb632eece700ea7a261ad963b251f2228c4aef3b58458ebea8dbe4eb ;;
+    arm64) checksum=e47dd59bf2f21ad7c15771546a724464ee3c008a60fbb61c6860bd19a44b3060 ;;
+  esac
+  echo "  Installing Tree-sitter CLI $version"
+  download_verified "https://github.com/tree-sitter/tree-sitter/releases/download/v$version/tree-sitter-linux-$arch.gz" \
+    "$checksum" "$stage/tree-sitter.gz"
+  gzip -dc "$stage/tree-sitter.gz" > "$stage/tree-sitter"
+  chmod 755 "$stage/tree-sitter"
+  editor_version_at_least "$stage/tree-sitter" 26 1
+  mv -Tf "$stage/tree-sitter" "$dir/bin/tree-sitter"
+}
+
+install_linux_editor_tools() (
+  local dir=$1 bin native_path=":$PATH:" arch neovim_arch stage release
+  local neovim_needed=false tree_sitter_needed=false node_needed=false
+
+  for bin in "$dir/bin" "$dir/node/bin"; do
     while [[ "$native_path" == *":$bin:"* ]]; do
       native_path=${native_path/":$bin:"/:}
     done
@@ -40,90 +94,40 @@ install_linux_editor_tools() (
   PATH=${native_path#:}
   export PATH=${PATH%:}
   if editor_version_at_least nvim 12 0; then
-    rm -f -- "$editor_dir/bin/nvim"
+    rm -f -- "$dir/bin/nvim"
   else
     neovim_needed=true
   fi
   if editor_version_at_least tree-sitter 26 1; then
-    rm -f -- "$editor_dir/bin/tree-sitter"
+    rm -f -- "$dir/bin/tree-sitter"
   else
     tree_sitter_needed=true
   fi
 
   if editor_node node && command -v npm >/dev/null; then
-    if [ -L "$editor_dir/node" ]; then rm "$editor_dir/node"; fi
+    if [ -L "$dir/node" ]; then rm "$dir/node"; fi
   else
     node_needed=true
   fi
 
   if $neovim_needed || $tree_sitter_needed || $node_needed; then
     case "$(uname -m)" in
-      x86_64)
-        neovim_arch=x86_64; arch=x64
-        neovim_checksum=bb488a65a18b75c4bf35f128ac91b962eab845ba0e89685f33609b70f6090a12
-        tree_sitter_checksum=8dac3c89bb632eece700ea7a261ad963b251f2228c4aef3b58458ebea8dbe4eb
-        node_checksum=dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937
-        ;;
-      aarch64)
-        neovim_arch=arm64; arch=arm64
-        neovim_checksum=30a7b798b35426f6d3197c6b780f6f3860125c14f8cc12d10df1d43e60aee4eb
-        tree_sitter_checksum=e47dd59bf2f21ad7c15771546a724464ee3c008a60fbb61c6860bd19a44b3060
-        node_checksum=b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8
-        ;;
+      x86_64) arch=x64; neovim_arch=x86_64 ;;
+      aarch64) arch=arm64; neovim_arch=arm64 ;;
       *) echo "Install compatible Neovim, Tree-sitter CLI and Node.js packages for $(uname -m)" >&2; return 1 ;;
     esac
 
-    mkdir -p "$editor_dir/bin"
-    stage=$(mktemp -d "$editor_dir/.install.XXXXXX")
+    mkdir -p "$dir/bin"
+    stage=$(mktemp -d "$dir/.install.XXXXXX")
     trap 'rm -rf -- "$stage"' EXIT
+    if $node_needed; then install_editor_node "$dir" "$stage" "$arch"; fi
+    if $neovim_needed; then install_neovim "$dir" "$stage" "$neovim_arch"; fi
+    if $tree_sitter_needed; then install_tree_sitter "$dir" "$stage" "$arch"; fi
   fi
 
-  if $node_needed; then
-    local archive="node-v$node_version-linux-$arch"
-    release="$editor_dir/node-$node_version"
-    if ! editor_node "$release/bin/node" || [ ! -x "$release/bin/npm" ]; then
-      echo "  Installing Node.js $node_version for Neovim"
-      download_verified "https://nodejs.org/dist/v$node_version/$archive.tar.gz" "$node_checksum" "$stage/node.tar.gz"
-      tar -xzf "$stage/node.tar.gz" -C "$stage"
-      editor_node "$stage/$archive/bin/node"
-      test -x "$stage/$archive/bin/npm"
-      rm -rf -- "$release"
-      mv -T "$stage/$archive" "$release"
-    fi
-    ln -sfnT "$release" "$editor_dir/node"
-  fi
-
-  if $neovim_needed; then
-    release="$editor_dir/neovim-$neovim_version"
-    if [ ! -d "$release/share/nvim/runtime" ] || ! editor_version_at_least "$release/bin/nvim" 12 0; then
-      echo "  Installing Neovim $neovim_version"
-      download_verified "https://github.com/neovim/neovim/releases/download/v$neovim_version/nvim-linux-$neovim_arch.tar.gz" \
-        "$neovim_checksum" "$stage/neovim.tar.gz"
-      tar -xzf "$stage/neovim.tar.gz" -C "$stage"
-      editor_version_at_least "$stage/nvim-linux-$neovim_arch/bin/nvim" 12 0
-      rm -rf -- "$release"
-      mv -T "$stage/nvim-linux-$neovim_arch" "$release"
-    fi
-    # Keep the executable with its bundled runtime.
-    ln -s "$release/bin/nvim" "$stage/nvim"
-    mv -Tf "$stage/nvim" "$editor_dir/bin/nvim"
-    used_release="$release"
-  fi
-
-  if $tree_sitter_needed &&
-    ! [[ "$("$editor_dir/bin/tree-sitter" --version 2>/dev/null)" == "tree-sitter $tree_sitter_version"* ]]; then
-    echo "  Installing Tree-sitter CLI $tree_sitter_version"
-    download_verified "https://github.com/tree-sitter/tree-sitter/releases/download/v$tree_sitter_version/tree-sitter-linux-$arch.gz" \
-      "$tree_sitter_checksum" "$stage/tree-sitter.gz"
-    gzip -dc "$stage/tree-sitter.gz" > "$stage/tree-sitter"
-    chmod 755 "$stage/tree-sitter"
-    editor_version_at_least "$stage/tree-sitter" 26 1
-    mv -Tf "$stage/tree-sitter" "$editor_dir/bin/tree-sitter"
-  fi
-
-  for release in "$editor_dir"/{neovim,node}-*; do
+  for release in "$dir"/{neovim,node}-*; do
     if [[ "${release##*/}" =~ ^(neovim|node)-[0-9]+\.[0-9]+\.[0-9]+$ &&
-          $release != "$used_release" && ! $release -ef "$editor_dir/node" ]]; then
+          ! $release/bin/nvim -ef "$dir/bin/nvim" && ! $release -ef "$dir/node" ]]; then
       rm -rf -- "$release"
     fi
   done
@@ -219,15 +223,26 @@ fi
 
 case "${ID:-}" in
   debian|ubuntu)
-    packages=(git openssh-client unzip tmux fzf ripgrep fd-find jq build-essential cmake gdb golang-go nodejs npm python3 python3-pip python3-venv rustc rust-src cargo rustfmt sqlite3 wl-clipboard xclip)
+    packages=(
+      git openssh-client unzip tmux fzf ripgrep fd-find jq build-essential cmake gdb
+      golang-go nodejs npm python3 python3-pip python3-venv rustc rust-src cargo rustfmt
+      sqlite3 wl-clipboard xclip
+    )
     clangd_package=clangd
     ;;
   fedora)
-    packages=(git unzip tmux fzf ripgrep fd-find jq neovim tree-sitter-cli gcc gcc-c++ make cmake gdb golang nodejs npm python3 python3-pip rust rust-src cargo rustfmt sqlite java-25-openjdk-devel wl-clipboard xclip)
+    packages=(
+      git unzip tmux fzf ripgrep fd-find jq neovim tree-sitter-cli gcc gcc-c++ make cmake gdb
+      golang nodejs npm python3 python3-pip rust rust-src cargo rustfmt sqlite
+      java-25-openjdk-devel wl-clipboard xclip
+    )
     clangd_package=clang-tools-extra
     ;;
   arch)
-    packages=(git openssh diffutils unzip tmux fzf ripgrep fd jq neovim tree-sitter-cli gcc make cmake gdb go nodejs npm jdk25-openjdk python python-pip rust rust-src sqlite wl-clipboard xclip)
+    packages=(
+      git openssh diffutils unzip tmux fzf ripgrep fd jq neovim tree-sitter-cli gcc make cmake gdb
+      go nodejs npm jdk25-openjdk python python-pip rust rust-src sqlite wl-clipboard xclip
+    )
     clangd_package=clang
     ;;
   *)
