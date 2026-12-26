@@ -20,7 +20,6 @@ require("lazy").setup({
   spec = {
     { import = "plugins" },
   },
-  lockfile = vim.fn.stdpath("config") .. "/lazy-lock.json",
   checker = { enabled = true, notify = false },
   change_detection = { enabled = true, notify = false },
 })
